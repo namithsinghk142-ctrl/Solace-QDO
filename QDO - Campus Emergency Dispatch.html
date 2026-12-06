@@ -805,6 +805,33 @@ body.mode-viewer #stage {
 }
 
 /* --- Compare Benchmark Modal --- */
+/* Indoor evacuation view (opened by clicking a building with an active incident) */
+.evac-view{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;gap:8px;padding:12px 14px 10px;background:rgba(6,10,18,0.95);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.evac-view[hidden]{display:none}
+.evac-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.evac-title{font-size:15px;font-weight:800;color:#f1f5f9}.evac-sub{font-size:11px;color:#94a3b8;margin-top:2px}
+.evac-actions{display:flex;gap:8px;flex-wrap:wrap}.evac-actions button{padding:7px 12px;font-size:12px}
+.evac-floors{display:flex;gap:6px;flex-wrap:wrap}.evac-floors button{background:rgba(255,255,255,0.04);color:#cbd5e1;border:1px solid var(--line);box-shadow:none;padding:5px 10px;font-size:11px;display:flex;gap:6px;align-items:center}
+.evac-floors button b{font-size:10px;color:#fde68a}.evac-floors button.on{background:rgba(56,189,248,0.16);color:#fff;border-color:rgba(56,189,248,0.5)}
+.evac-body{position:relative;flex:1;min-height:0;border-radius:10px;overflow:hidden}
+.evac-done{position:absolute;top:10px;right:10px;max-width:380px;pointer-events:none}.evac-done[hidden]{display:none}.evac-done .evac-done-card{pointer-events:auto}
+.evac-done-card{background:linear-gradient(180deg,#131c31,#0f172a);border:1px solid rgba(34,197,94,0.55);border-radius:12px;padding:18px 20px;max-width:440px;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,0.5)}
+.evac-done-title{font-size:18px;font-weight:800;color:#4ade80;margin-bottom:6px}.evac-done-text{font-size:12px;color:#cbd5e1;margin-bottom:12px;line-height:1.5}.evac-done-card .evac-actions{justify-content:center}
+.evac-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;color:#cbd5e1}
+.evac-legend{display:flex;gap:6px;align-items:center;color:#94a3b8}.evac-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-left:6px}.evac-legend i.dash{width:16px;height:0;border-top:2px dashed #4ade80;border-radius:0}
+.evac-note{font-size:10px;color:#64748b}
+.evac-units{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11px;color:#cbd5e1}.evac-units[hidden]{display:none}.evac-unit{border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:rgba(255,255,255,0.03)}.evac-unit.on{border-color:rgba(56,189,248,0.55);background:rgba(56,189,248,0.1)}.evac-unit i{font-style:normal;color:#94a3b8}
+.evac-speed{display:inline-flex;gap:2px}.evac-speed[hidden]{display:none}.evac-speed button{background:rgba(255,255,255,0.04);color:#cbd5e1;border:1px solid var(--line);box-shadow:none;padding:7px 9px}.evac-speed button.on{background:rgba(56,189,248,0.16);color:#fff;border-color:rgba(56,189,248,0.5)}.evac-count{font-size:11px;color:#cbd5e1;font-family:'JetBrains Mono',monospace}
+.msg-hint{font-size:10px;color:#94a3b8;margin-top:8px;text-align:center}
+body.interior-open main{grid-template-columns:minmax(0,1fr)}body.interior-open main>aside{display:none}
+.evac-state.explore{color:#7dd3fc}.evac-muted{color:#64748b;font-weight:400}.evac-actions button[hidden]{display:none}
+.evac-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.evac-state{display:flex;align-items:center;gap:8px;font-size:12px;color:#fde68a}.evac-state.done{color:#4ade80}
+.evac-dot{width:8px;height:8px;border-radius:50%;background:#f97316;box-shadow:0 0 0 0 rgba(249,115,22,0.7);animation:evacPulse 1.2s infinite}
+@keyframes evacPulse{0%{box-shadow:0 0 0 0 rgba(249,115,22,0.7)}70%{box-shadow:0 0 0 8px rgba(249,115,22,0)}100%{box-shadow:0 0 0 0 rgba(249,115,22,0)}}
+.evac-prog{display:inline-block;width:110px;height:6px;border-radius:3px;background:rgba(255,255,255,0.08);overflow:hidden}.evac-prog i{display:block;height:100%;background:#4ade80;transition:width .3s}
+.evac-hint{position:absolute;left:10px;bottom:8px;font-size:10px;color:#94a3b8;pointer-events:none}.evac-fire{color:#f97316}
+#evacCanvas{cursor:grab;touch-action:none}#evacCanvas:active{cursor:grabbing}
 .compare-modal {
   position: fixed;
   inset: 0;
@@ -1128,6 +1155,7 @@ body.mode-viewer #stage {
   <div class="d-segs" id="mcSegments"><div class="d-bar fill-safe"></div><div class="d-bar"></div><div class="d-bar"></div><div class="d-bar"></div><div class="d-bar"></div></div>
  </div>
  <div class="msg-inc" id="mcInc" style="display:none"><span>⚠️</span><span id="mcIncText">Active Fire</span></div>
+ <div class="msg-hint">Click to select · double-click to go inside</div>
 </div>
 </div>
 <aside>
@@ -2255,57 +2283,88 @@ function buildNRI(){
  const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='#1d4fb8';g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='bold 34px sans-serif';g.textAlign='center';g.fillText('NRI HOSTEL',128,44);
  add(new THREE.PlaneGeometry(5.5,1.4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}),-17.5,gh+1.2,D/2+.06);
  return G}
+// ── Dr. D. Premachandra Sagar Auditorium & Centre for Performing Arts (beside the Library; not CD Sagar in Block 10)
+// Shared entrance artwork, used by the campus model and the 3D interior: polished black granite (speckle, tile seams,
+// water streaks down the sign wall) and the sign wall's institution emblem with raised steel lettering.
+function audGraniteCanvas(w,h,o={}){
+ const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+ g.fillStyle='#0d1011';g.fillRect(0,0,w,h);
+ for(let i=0;i<w*h/38;i++){const v=18+Math.random()*58;g.fillStyle=`rgba(${v},${v+5},${v+7},${0.25+Math.random()*0.45})`;
+  g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*2);}
+ for(let i=0;i<w*h/1800;i++){g.fillStyle=`rgba(225,235,240,${0.35+Math.random()*0.5})`;g.fillRect(Math.random()*w,Math.random()*h,1.3,1.3);}
+ if(o.tiles){const [tw,th]=o.tiles;g.strokeStyle='rgba(170,182,188,0.22)';g.lineWidth=2;
+  for(let y=0,r=0;y<=h;y+=th,r++){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();
+   for(let x=(r%2)*tw/2;x<=w;x+=tw){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+th);g.stroke();}}}
+ if(o.streaks)for(let i=0;i<o.streaks;i++){const x=w*(0.3+Math.random()*0.35),len=h*(0.15+Math.random()*0.35),y0=h*0.08+Math.random()*h*0.12;
+  const gr=g.createLinearGradient(0,y0,0,y0+len);gr.addColorStop(0,'rgba(220,232,238,0.32)');gr.addColorStop(1,'rgba(220,232,238,0)');
+  g.fillStyle=gr;g.fillRect(x,y0,1.5+Math.random()*2.5,len);}
+ return c;
+}
+function audSignTexture(){
+ const c=document.createElement('canvas');c.width=1024;c.height=1536;const g=c.getContext('2d');
+ const tex=new THREE.CanvasTexture(c);tex.anisotropy=8;
+ const draw=()=>{
+  g.clearRect(0,0,1024,1536);
+  // emblem disc: the institution emblem already shipped with the sign-in page, on a white enamel roundel with a steel rim
+  const cx=512,cy=300,R=128,img=document.querySelector('img.auth-inst-logo');
+  g.save();g.shadowColor='rgba(0,0,0,0.7)';g.shadowBlur=18;g.shadowOffsetY=8;
+  g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);g.fillStyle='#f8fafc';g.fill();g.restore();
+  g.lineWidth=10;g.strokeStyle='#c7cdd3';g.beginPath();g.arc(cx,cy,R-5,0,Math.PI*2);g.stroke();
+  if(img&&img.complete&&img.naturalWidth){g.save();g.beginPath();g.arc(cx,cy,R-14,0,Math.PI*2);g.clip();g.drawImage(img,cx-(R-14),cy-(R-14),2*(R-14),2*(R-14));g.restore();}
+  // raised brushed-steel letters with a cast shadow on the granite
+  const line=(t,y,size,ls=0)=>{g.font=`bold ${size}px "Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif`;g.textAlign='center';g.textBaseline='alphabetic';
+   const w=g.measureText(t).width+ls*t.length,sx=Math.min(1,900/w);
+   g.save();g.translate(cx,y);g.scale(sx*0.86,1);
+   g.fillStyle='rgba(0,0,0,0.8)';g.fillText(t,7,9);
+   const gr=g.createLinearGradient(0,-size,0,0);gr.addColorStop(0,'#ffffff');gr.addColorStop(0.45,'#aeb6be');gr.addColorStop(0.55,'#d9dee3');gr.addColorStop(1,'#8d959d');
+   g.fillStyle=gr;g.fillText(t,0,0);g.lineWidth=2;g.strokeStyle='rgba(255,255,255,0.6)';g.strokeText(t,0,0);g.restore();};
+  line('DR. D. PREMACHANDRA SAGAR',650,82);line('AUDITORIUM',780,96);line('&',890,80);line('CENTRE FOR PERFORMING ARTS',1010,82);
+  tex.needsUpdate=true;};
+ draw();
+ const img=document.querySelector('img.auth-inst-logo');
+ if(img&&!(img.complete&&img.naturalWidth))img.addEventListener('load',draw,{once:true});
+ return tex;
+}
+function audPavingCanvas(){
+ const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');
+ g.fillStyle='#5b5650';g.fillRect(0,0,256,256);
+ for(let r=0;r<8;r++)for(let k=0;k<9;k++){const x=k*32-(r%2)*16,y=r*32,v=Math.floor(110+Math.random()*50);
+  g.fillStyle=`rgb(${v},${v-8},${v-16})`;g.fillRect(x+2,y+2,28,28);g.fillStyle='rgba(255,255,255,0.06)';g.fillRect(x+2,y+2,28,4);}
+ return c;
+}
 function buildAuditorium(){
  const G=new THREE.Group();
  const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);G.add(m);return m};
  const bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
-
- // 1. Monolith Granite Pylon with DSCE Logo and Silver Lettering (modelled directly from photo)
- const sc=document.createElement('canvas');sc.width=512;sc.height=512;const sg=sc.getContext('2d');
- sg.fillStyle='#131718';sg.fillRect(0,0,512,512);
- for(let i=0;i<2600;i++){const v=Math.floor(Math.random()*45+20);sg.fillStyle=`rgba(${v+10},${v+25},${v+25},.25)`;sg.fillRect(Math.random()*512,Math.random()*512,2,2)}
- for(let x=100;x<280;x+=16){const gr=sg.createLinearGradient(x,40,x,320);gr.addColorStop(0,'rgba(255,255,255,.05)');gr.addColorStop(.5,'rgba(255,255,255,.16)');gr.addColorStop(1,'rgba(255,255,255,.02)');sg.fillStyle=gr;sg.fillRect(x,40,8+Math.random()*6,280)}
- sg.beginPath();sg.arc(256,110,44,0,Math.PI*2);sg.fillStyle='#ffffff';sg.fill();sg.strokeStyle='#0284c7';sg.lineWidth=4;sg.stroke();
- sg.beginPath();sg.arc(256,110,38,0,Math.PI*2);sg.fillStyle='#0284c7';sg.fill();
- sg.fillStyle='#ffffff';sg.beginPath();sg.moveTo(256,88);sg.lineTo(276,102);sg.lineTo(276,122);sg.lineTo(256,134);sg.lineTo(236,122);sg.lineTo(236,102);sg.closePath();sg.fill();
- sg.fillStyle='#0369a1';sg.font='bold 11px sans-serif';sg.textAlign='center';sg.fillText('DSCE',256,114);
- sg.fillStyle='#f8fafc';sg.shadowColor='rgba(0,0,0,.85)';sg.shadowBlur=6;sg.shadowOffsetY=2;
- sg.font='bold 23px "Segoe UI",sans-serif';sg.fillText('DR. D. PREMACHANDRA SAGAR',256,200);
- sg.font='bold 29px Georgia,serif';sg.fillText('AUDITORIUM',256,244);
- sg.font='600 22px Georgia,serif';sg.fillText('&',256,280);
- sg.font='bold 21px "Segoe UI",sans-serif';sg.fillText('CENTRE FOR PERFORMING ARTS',256,322);
- const signTex=new THREE.CanvasTexture(sc);
-
- // 2. Spider-glass curtain wall texture
- const gc=document.createElement('canvas');gc.width=128;gc.height=128;const gg=gc.getContext('2d');
- gg.fillStyle='rgba(140,210,235,.28)';gg.fillRect(0,0,128,128);
- gg.strokeStyle='rgba(25,50,70,.65)';gg.lineWidth=2;gg.strokeRect(0,0,128,128);
- [0,128].forEach(x=>{[0,128].forEach(y=>{
-  gg.fillStyle='#d1d5db';gg.beginPath();gg.arc(x,y,4,0,Math.PI*2);gg.fill();
-  gg.strokeStyle='#9ca3af';gg.lineWidth=2;gg.beginPath();gg.moveTo(x-8,y);gg.lineTo(x+8,y);gg.moveTo(x,y-8);gg.lineTo(x,y+8);gg.stroke();
- })});
- const glassTex=new THREE.CanvasTexture(gc);glassTex.wrapS=glassTex.wrapT=THREE.RepeatWrapping;glassTex.repeat.set(6,2.5);
-
- // 3. Canopy soffit panels with spotlights
+ // Canopy soffit panels with downlights
  const oc=document.createElement('canvas');oc.width=64;oc.height=64;const og=oc.getContext('2d');
- og.fillStyle='#e5e7eb';og.fillRect(0,0,64,64);og.strokeStyle='#cbd5e1';og.lineWidth=1.5;og.strokeRect(0,0,64,64);
- og.fillStyle='#fef08a';og.beginPath();og.arc(32,32,7,0,Math.PI*2);og.fill();
- const soffitTex=new THREE.CanvasTexture(oc);soffitTex.wrapS=soffitTex.wrapT=THREE.RepeatWrapping;soffitTex.repeat.set(10,4);
+ og.fillStyle='#eef0f2';og.fillRect(0,0,64,64);og.strokeStyle='#d6dade';og.lineWidth=1.5;og.strokeRect(0,0,64,64);
+ og.fillStyle='#fff7d6';og.beginPath();og.arc(32,32,6,0,Math.PI*2);og.fill();
+ const soffitTex=new THREE.CanvasTexture(oc);soffitTex.wrapS=soffitTex.wrapT=THREE.RepeatWrapping;soffitTex.repeat.set(12,4);
+ const granTex=new THREE.CanvasTexture(audGraniteCanvas(256,512,{tiles:[128,86]}));granTex.wrapS=granTex.wrapT=THREE.RepeatWrapping;granTex.repeat.set(0.28,0.16);
+ const slabTex=new THREE.CanvasTexture(audGraniteCanvas(256,512,{tiles:[128,72],streaks:14}));slabTex.wrapS=slabTex.wrapT=THREE.RepeatWrapping;slabTex.repeat.set(1/7.6,1/13.8);
+ const paveTex=new THREE.CanvasTexture(audPavingCanvas());paveTex.wrapS=paveTex.wrapT=THREE.RepeatWrapping;paveTex.repeat.set(9,2.4);
 
  // Materials
- const mPylon=new THREE.MeshStandardMaterial({color:0x1b1f20,roughness:.35,metalness:.45});
- const mSign=new THREE.MeshStandardMaterial({map:signTex,roughness:.4,metalness:.2});
- const mGlass=new THREE.MeshStandardMaterial({map:glassTex,color:0xa5f3fc,metalness:.4,roughness:.1,transparent:true,opacity:.6,side:THREE.DoubleSide});
+ const mGranite=new THREE.MeshStandardMaterial({map:granTex,roughness:.2,metalness:.3});
+ const mSlab=new THREE.MeshStandardMaterial({map:slabTex,roughness:.18,metalness:.3});
+ const mSlabSide=new THREE.MeshStandardMaterial({color:0x111415,roughness:.25,metalness:.3});
+ const mLetters=new THREE.MeshStandardMaterial({map:audSignTexture(),transparent:true,roughness:.3,metalness:.6,depthWrite:false});
+ const mGlass=new THREE.MeshStandardMaterial({color:0x8cc6d1,metalness:.85,roughness:.06,transparent:true,opacity:.45,side:THREE.DoubleSide});
+ const mFin=new THREE.MeshStandardMaterial({color:0xc2eef3,metalness:.6,roughness:.08,transparent:true,opacity:.32});
  const mSoffit=new THREE.MeshStandardMaterial({map:soffitTex,roughness:.6});
+ const mCanopy=new THREE.MeshStandardMaterial({color:0xe9ecef,roughness:.45});
  const mHall=new THREE.MeshStandardMaterial({color:0xcdc3ae,roughness:.85});   // pale stone render around the green roof (aerial)
  const mHallBand=new THREE.MeshStandardMaterial({color:0x334155,roughness:.7});
  const mSteel=new THREE.MeshStandardMaterial({color:0xe2e8f0,metalness:.8,roughness:.2});
  const mPillar=new THREE.MeshStandardMaterial({color:0xf1f5f9,roughness:.4});
  const mPlinth=new THREE.MeshStandardMaterial({color:0x2d3436,roughness:.9});
- const mWater=new THREE.MeshStandardMaterial({color:0x0284c7,metalness:.7,roughness:.1,transparent:true,opacity:.85});
+ const mPave=new THREE.MeshStandardMaterial({map:paveTex,roughness:.85});
+ const mWater=new THREE.MeshStandardMaterial({color:0x0b2530,metalness:.8,roughness:.05});
  const mPot=new THREE.MeshStandardMaterial({color:0x9a3412,roughness:.8});
- const mPlant=new THREE.MeshStandardMaterial({color:0x15803d,roughness:.7});
- const mDoor=new THREE.MeshStandardMaterial({color:0x3e2723,roughness:.6});
+ const mPlant=new THREE.MeshStandardMaterial({color:0x2f7d32,roughness:.75});
+ const mGrass=new THREE.MeshStandardMaterial({color:0x4d7c2a,roughness:.95});
+ const mLamp=new THREE.MeshStandardMaterial({color:0xfff1c9,emissive:0xffd98a,emissiveIntensity:1.2});
 
  // Base plinth
  add(bx(38,.5,26),mPlinth,0,.25,0);
@@ -2314,7 +2373,7 @@ function buildAuditorium(){
  // Main auditorium hall volume (rear). The clear-span hall in the aerial references has a sage-green roof whose
  // back edge is one broad curve, so the hall plan is the old 28×14 box with its rear half rounded into a
  // half-ellipse (same extents: x −12.5…15.5, z −10.5…3.5). Floor bands and the roof follow the same outline.
- const HW=28,HH=11,HD=14;
+ const HH=11;
  const hallPlan=e=>{const s=new THREE.Shape(),x0=-12.5-e,x1=15.5+e,zf=3.5+e,zs=-3.5;   // shape y = −world z
   s.moveTo(x0,-zf);s.lineTo(x1,-zf);s.lineTo(x1,-zs);s.absellipse((x0+x1)/2,-zs,(x1-x0)/2,7+e,0,Math.PI,false);s.lineTo(x0,-zf);return s;};
  const hallPrism=(e,h,mat,y)=>{const m=new THREE.Mesh(new THREE.ExtrudeGeometry(hallPlan(e),{depth:h,bevelEnabled:false,curveSegments:28}),mat);
@@ -2324,55 +2383,56 @@ function buildAuditorium(){
  for(let f=1;f<=3;f++)hallPrism(.15,.25,mHallBand,f*3+.7-.125);
  hallPrism(.45,.35,ARCH.m.greenRoof,HH+.7);
 
- // Grand glass curtain wall (front and side lobby)
- const GW=24,GH=10;
- add(bx(GW,GH,.15),mGlass,3.5,GH/2+.7,3.6);
- add(bx(.15,GH,7.2),mGlass,15.5,GH/2+.7,0);
-
- // White interior structural columns
- for(let i=0;i<5;i++){
-  const px=-6+i*5;
-  add(new THREE.CylinderGeometry(.32,.32,GH,16),mPillar,px,GH/2+.7,3.1);
- }
- // Mezzanine balcony inside foyer
+ // Entrance, rebuilt from the entrance photos. Everything stays inside the previous bounding box (x ±19, z ±13),
+ // so the model keeps exactly the same fit to the building's footprint.
+ const GW=24,GH=10,GX=3.5,GZ=3.6,Y0=.7,x0=GX-GW/2;
+ // cobbled forecourt
+ const pave=add(new THREE.PlaneGeometry(38,9.3),mPave,0,.705,8.35);pave.rotation.x=-Math.PI/2;
+ // frameless glass foyer front (two tiers of tall panes) and the short glass return on the right
+ for(let i=0;i<10;i++)for(let t=0;t<2;t++)add(bx(2.36,GH/2-.04,.05),mGlass,x0+1.2+i*2.4,Y0+GH/4+t*GH/2,GZ);
+ for(let i=0;i<3;i++)for(let t=0;t<2;t++)add(bx(.05,GH/2-.04,2.36),mGlass,15.5,Y0+GH/4+t*GH/2,-2.4+i*2.4);
+ // glass fins behind every joint and four-arm steel spider fittings at every panel corner
+ const fins=new THREE.InstancedMesh(bx(.05,GH,.7),mFin,11),fit=new THREE.InstancedMesh(bx(.62,.06,.06),mSteel,11*3*2),hub=new THREE.InstancedMesh(new THREE.CylinderGeometry(.08,.08,.12,10),mSteel,11*3);
+ const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),pv=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);
+ for(let i=0;i<=10;i++){const x=x0+i*2.4;m4.compose(pv.set(x,Y0+GH/2,GZ-.4),q.identity(),one);fins.setMatrixAt(i,m4);
+  for(let t=0;t<3;t++){const y=Y0+Math.min(GH-.06,Math.max(.06,t*GH/2)),k=i*3+t;
+   [1,-1].forEach((s,j)=>{m4.compose(pv.set(x,y,GZ+.06),q.setFromEuler(e.set(0,0,s*Math.PI/4)),one);fit.setMatrixAt(k*2+j,m4);});
+   m4.compose(pv.set(x,y,GZ+.08),q.setFromEuler(e.set(Math.PI/2,0,0)),one);hub.setMatrixAt(k,m4);}}
+ G.add(fins);G.add(fit);G.add(hub);
+ // seen through the glass: white columns, the mezzanine with a glass balustrade, a stair up to it and ring chandeliers
+ for(let i=0;i<5;i++)add(new THREE.CylinderGeometry(.32,.32,GH,16),mPillar,-6+i*5,GH/2+.7,3.1);
  add(bx(GW-.5,.35,4.5),mHallBand,3.5,5.2,1.3);
- add(bx(GW-.5,.8,.1),mSteel,3.5,5.8,3.3);
- for(let d=0;d<3;d++)add(bx(3,4.2,.2),mDoor,-2+d*6,2.8,3.43);   // door leaves stand proud of the hall wall
-
- // Projecting roof canopy with downlights soffit
- const CW=28,CD=11,CH=.6,canopyY=GH+.7+CH/2;
- add(bx(CW,CH,CD),mPylon,3.5,canopyY,1.8);
- const soffit=add(bx(CW-.2,.1,CD-.2),mSoffit,3.5,canopyY-CH/2-.05,1.8);
- soffit.rotation.x=Math.PI;
- add(bx(CW+.4,.4,.5),mSteel,3.5,canopyY+.2,1.8+CD/2);
-
- // Angular monolith pylon with Premachandra Sagar signage
- const PW=7.5,PH=13.5,PD=2.2,PX=-10.5,PZ=4.2;
- const pylon=add(bx(PW,PH,PD),mPylon,PX,PH/2+.7,PZ);
- pylon.rotation.z=-0.04;
- const pCap=add(bx(PW+.4,.35,PD+.4),mSteel,PX,PH+.8,PZ);
- pCap.rotation.z=-0.04;
- const pSign=add(new THREE.PlaneGeometry(PW-.4,PH-2),mSign,PX+.25,PH/2+.6,PZ+PD/2+.04);
- pSign.rotation.z=-0.04;
-
- // Fountain water basin in front of pylon
- const BW=PW+2,BD=3.8,BY=.4;
- add(bx(BW,.45,.35),mPylon,PX,BY,PZ+PD/2+BD);
- add(bx(BW,.45,.35),mPylon,PX,BY,PZ+PD/2);
- add(bx(.35,.45,BD),mPylon,PX-BW/2,BY,PZ+PD/2+BD/2);
- add(bx(.35,.45,BD),mPylon,PX+BW/2,BY,PZ+PD/2+BD/2);
- add(bx(BW-.5,.1,BD-.5),mWater,PX,BY+.12,PZ+PD/2+BD/2);
-
- // Potted plants lining basin and plaza
- for(let p=0;p<10;p++){
-  const potX=PX-3.8+p*.85;
-  add(new THREE.CylinderGeometry(.22,.15,.4,8),mPot,potX,.7,PZ+PD/2+BD+.35);
-  add(new THREE.DodecahedronGeometry(.26,1),mPlant,potX,1.05,PZ+PD/2+BD+.35);
- }
- // Feature potted tree in foreground
- add(new THREE.CylinderGeometry(.45,.3,.65,10),mPot,PX-2.5,.8,PZ+PD/2+BD+1.8);
- add(new THREE.DodecahedronGeometry(.65,1),mPlant,PX-2.5,1.55,PZ+PD/2+BD+1.8);
- add(new THREE.DodecahedronGeometry(.45,1),mPlant,PX-2.5,2.1,PZ+PD/2+BD+1.8);
+ add(bx(GW-6,.9,.04),mGlass,1,5.85,3.3);add(bx(GW-6,.06,.08),mSteel,1,6.32,3.3);
+ for(let s=0;s<9;s++)add(bx(.5,.3,1.6),mPillar,10.6+s*.48,.85+s*.5,1.6);
+ [[4,1.6],[9,1.4]].forEach(([x,z])=>{const ring=add(new THREE.TorusGeometry(1.5,.07,8,40),mLamp,x,8.6,z);ring.rotation.x=Math.PI/2;});
+ // dark-framed glass entrance doors at the centre of the foyer front
+ [[-1.2],[1.2]].forEach(([dx])=>{add(bx(2.2,3.6,.08),mGlass,GX+dx,Y0+1.8,GZ+.05);add(bx(.08,3.6,.1),mPlinth,GX+dx+(dx<0?-1.1:1.1),Y0+1.8,GZ+.06);});
+ add(bx(4.6,.12,.12),mPlinth,GX,Y0+3.62,GZ+.06);
+ // thin white canopy, lifting slightly towards its front edge, with a downlit soffit and a steel fascia
+ const can=new THREE.Group();can.position.set(-.7,GH+1.25,1.95);can.rotation.x=-.035;G.add(can);
+ const cm=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);can.add(m);return m;};
+ cm(bx(36.6,.42,11.3),mCanopy,0,0,0);const sof=cm(new THREE.PlaneGeometry(36.4,11.1),mSoffit,0,-.215,0);sof.rotation.x=Math.PI/2;
+ cm(bx(36.6,.5,.16),mSteel,0,0,5.7);
+ // black granite entrance recess on the left, with steps up from the forecourt
+ add(bx(4.8,10.6,.4),mGranite,-16.6,Y0+5.3,-1.8);add(bx(.4,10.6,5.6),mGranite,-18.8,Y0+5.3,.9);
+ for(let s=0;s<3;s++)add(bx(4.4,.18,2.4-s*.7),mGranite,-16.6,Y0+.09+s*.18,4.9-s*.35);
+ // the sign wall: a tall polished black granite slab whose top falls towards the glass and whose right edge leans out
+ const PW=7.6,PH=13.8,SX=-14.2,SZ=3.9,SD=2.2;
+ const ss=new THREE.Shape();ss.moveTo(0,0);ss.lineTo(PW,0);ss.lineTo(PW+.8,PH-1.6);ss.lineTo(0,PH);ss.lineTo(0,0);
+ const slab=new THREE.Mesh(new THREE.ExtrudeGeometry(ss,{depth:SD,bevelEnabled:false}),[mSlab,mSlabSide]);slab.position.set(SX,Y0,SZ);G.add(slab);
+ const sign=add(new THREE.PlaneGeometry(PW-1.1,(PW-1.1)*1.5),mLetters,SX+PW/2+.15,Y0+PH-2.3-(PW-1.1)*0.75,SZ+SD+.03);sign.renderOrder=2;
+ // planter ledge with water channel and potted flowering plants along the glass; grass bed and topiary by the slab
+ add(bx(22,.55,.8),mGranite,4.4,Y0+.27,4.15);add(bx(21.6,.04,.3),mWater,4.4,Y0+.56,4.15);
+ const nP=20,pots=new THREE.InstancedMesh(new THREE.CylinderGeometry(.19,.13,.34,10),mPot,nP),leaf=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.25,1),mPlant,nP);
+ const fl=new THREE.InstancedMesh(new THREE.SphereGeometry(.07,6,4),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6}),nP*3),fc=new THREE.Color();
+ const fcol=[0xf472b6,0xef4444,0xfde047,0xffffff];
+ for(let i=0;i<nP;i++){const x=-5.9+i*1.07;m4.compose(pv.set(x,Y0+.72,4.15),q.identity(),one);pots.setMatrixAt(i,m4);
+  m4.compose(pv.set(x,Y0+1.02,4.15),q.identity(),one);leaf.setMatrixAt(i,m4);
+  for(let j=0;j<3;j++){m4.compose(pv.set(x+Math.cos(j*2.1+i)*.17,Y0+1.2,4.15+Math.sin(j*2.1+i)*.17),q.identity(),one);fl.setMatrixAt(i*3+j,m4);fl.setColorAt(i*3+j,fc.setHex(fcol[(i+j)%4]));}}
+ G.add(pots);G.add(leaf);G.add(fl);
+ add(bx(10,.45,2.6),mGranite,-10.2,Y0+.22,7.6);add(bx(9.6,.06,2.2),mGrass,-10.2,Y0+.47,7.6);
+ add(new THREE.CylinderGeometry(.5,.36,.7,12),mPot,-12.4,Y0+.85,7.6);add(new THREE.SphereGeometry(.85,16,12),mPlant,-12.4,Y0+2.0,7.6);
+ for(let i=0;i<5;i++)add(new THREE.DodecahedronGeometry(.32,1),mPlant,-10.4+i*1.15,Y0+.75,7.2+(i%2)*.7);
 
  return G;
 }
@@ -5189,6 +5249,8 @@ B.forEach(([n])=>{
   showBldgCard(n);
   focusBuilding(n);
  });
+ p.addEventListener('dblclick',(e)=>{e.stopPropagation();openInterior(n);});   // double-click: go inside
+ p.title='Click to select · double-click to go inside';
  pinsLayer.appendChild(p);
  pinElements[n]=p;
 });
@@ -5558,6 +5620,9 @@ cv.addEventListener('wheel',e=>{
 },{passive:false});
 
 function pick(e){
+ // a second click on the same spot within 450 ms is a double-click: open the building picked by the first click
+ const now=performance.now(),lp=pick._last;
+ if(lp&&now-lp.t<450&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)<10){pick._last=null;openInterior(lp.name);return;}
  const r=cv.getBoundingClientRect();
  mv.set(((e.clientX-r.left)/r.width)*2-1,-(((e.clientY-r.top)/r.height))*2+1);
  ray.setFromCamera(mv,cam);
@@ -5571,7 +5636,9 @@ function pick(e){
   selectBuilding(found);
   showBldgCard(found);
   focusBuilding(found);
+  pick._last={name:found,t:now,x:e.clientX,y:e.clientY};
  }else{
+  pick._last=null;
   hideBldgCard();
   clearBuildingSelection();
  }
@@ -5722,9 +5789,7 @@ function tick(now){
   else{const s=1+p*1.4;rp.mesh.scale.set(s,s,s);rp.mesh.material.opacity=(1-p)*0.85;}
  }
  upd();
- updateBldgCardPos();
- updatePins();
- rend.render(scene,cam);requestAnimationFrame(tick)}
+ if(!window.__interiorOpen){updateBldgCardPos();updatePins();rend.render(scene,cam);}requestAnimationFrame(tick)}   // campus keeps simulating; drawing pauses behind an interior
 requestAnimationFrame(tick);kpis();
 // Start with normal / safe baseline (no active threats on initial load)
 clearAll();
@@ -6348,4 +6413,1336 @@ setActiveScenarioUI(null);
 updateDashboardPanels();
 checkBackendHealth();
 
+// ── Building interiors and indoor evacuation ────────────────────────────────────────────────────────────────
+// Double-clicking a modelled building opens a 3D interior (built on demand, disposed on return). The project has no
+// floor plans or interior photos, so each interior is an approximation: the footprint's aspect ratio (B list), the
+// same floor count the campus model draws on its facade (model height / 1.3, at least 2; the canteen is one storey),
+// a central corridor with rooms on both sides, two stairwells, a ground-floor lobby and exits, and furnishings chosen
+// from the building type. Floors are stacked at storey height and joined by stairs.
+// With an active incident the interior runs an evacuation of exactly the incident's People value: each evacuee
+// follows the shortest route (incident area penalised, nearest exit blocked when another remains) through corridors
+// and stairs, queueing at stairwells and exit doors. Crews of the units already dispatched to the incident (read from
+// the live fleet, never changed) arrive at the entrance when their vehicle reaches the building, walk in and take up
+// posts. Pure front-end with its own Three.js renderer: the campus scene, dispatch and backend are untouched.
+const EVAC={open:false,raf:0,building:null,inc:null,incRef:null,plan:null,avatars:[],resp:[],units:[],floorView:'all',
+ t:0,last:0,done:false,mode:'explore',el:null,cv:null,tick:0,speed:1,gates:{},crowd:null};
+const EV_FH=5.4,EV_WALL=4.6,EV_T=0.3,EV_LOW=1.1;   // storey height, wall height, wall thickness, cut-down wall height
+const EV_TYPES={
+ hospital:{label:'Hospital',room:'Ward',split:16,furn:'ward',lobby:'Reception'},
+ hostel:{label:'Hostel',room:'Room',split:10,furn:'dorm',lobby:'Common room'},
+ library:{label:'Library',room:'Reading hall',split:30,furn:'library',lobby:'Issue desk'},
+ auditorium:{label:'Auditorium',room:'Hall',split:46,furn:'hall',lobby:'Foyer'},
+ amenity:{label:'Amenity centre',room:'Dining hall',split:28,furn:'dining',lobby:'Entrance'},
+ office:{label:'Administration',room:'Office',split:13,furn:'office',lobby:'Reception'},
+ lab:{label:'Engineering labs',room:'Lab',split:22,furn:'lab',lobby:'Lobby'},
+ academic:{label:'Academic block',room:'Classroom',split:17,furn:'class',lobby:'Lobby'}};
+// Responder crews per dispatched unit (illustrative crew sizes; responders are never counted as evacuees)
+const EV_CREW={
+ 'Ambulance':{n:2,kind:'med',label:'Paramedics',icon:'🚑',shirt:0xf8fafc,pants:0x334155,hat:0xdc2626,veh:0xf1f5f9,stripe:0xdc2626},
+ 'Fire truck':{n:3,kind:'fire',label:'Fire crew',icon:'🚒',shirt:0xd97706,pants:0x3f3f46,hat:0xfacc15,veh:0xdc2626,stripe:0xfacc15},
+ 'Security':{n:2,kind:'sec',label:'Security',icon:'🛡️',shirt:0x1e3a8a,pants:0x111827,hat:0x0f172a,veh:0x6d28d9,stripe:0xe2e8f0}};
+function evacType(name){
+ return /hospital/i.test(name)?'hospital':/hostel/i.test(name)?'hostel':/library/i.test(name)?'library':
+  /auditorium/i.test(name)?'auditorium':/amenity|canteen/i.test(name)?'amenity':/management/i.test(name)?'office':
+  /electronics|automobile/i.test(name)?'lab':'academic';
+}
+function evacFloorCount(name,ht){return /canteen/i.test(name)?1:Math.max(2,Math.round(ht/1.3));}
+function evacActiveIncident(name){
+ return incs.filter(i=>i.loc===name&&i.state!=="done").sort((a,b)=>b.sev-a.sev)[0]||null;
+}
+function evacRng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);
+ t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function evacHash(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+
+// Plan in building units: length L (x, long axis) by depth D (y). Corridor band in the middle.
+function evacBuildPlan(name,inc){
+ if(name==='Auditorium')return evacAudPlan(name,inc);   // PC Sagar Auditorium: modelled from photos
+ const row=B.find(b=>b[0]===name)||[name,0,0,200,120,5];
+ const long=Math.max(row[3],row[4]),short=Math.min(row[3],row[4]),ht=row[5]||5;
+ const type=evacType(name),T=EV_TYPES[type];
+ const rnd=evacRng(evacHash(name+'|'+(inc?inc.id+'|'+inc.type:'explore')));
+ const L=100,D=Math.max(30,Math.min(62,L*short/long)),cw=Math.max(6,Math.min(9,D*0.2));
+ const cy=D/2,cTop=cy-cw/2,cBot=cy+cw/2,sw=9;
+ const floors=evacFloorCount(name,ht);
+ const stairs=[{id:'W',x0:3,x1:3+sw},{id:'E',x0:L-3-sw,x1:L-3}].map(s=>({...s,cx:(s.x0+s.x1)/2,cyIn:cTop/2}));
+ const split=(x0,x1,target)=>{const n=Math.max(1,Math.round((x1-x0)/target)),w=(x1-x0)/n;
+  return Array.from({length:n},(_,i)=>({x0:x0+i*w,x1:x0+(i+1)*w}));};
+ const top=split(stairs[0].x1,stairs[1].x0,T.split).map(r=>({...r,y0:0,y1:cTop,side:'top'}));
+ const bot=split(0,L,T.split).map(r=>({...r,y0:cBot,y1:D,side:'bot'}));
+ const lobbyIdx=Math.floor(bot.length/2);
+ const plan={name,type,T,L,D,cw,cy,cTop,cBot,floors,stairs,ht,floorsData:[],exits:[],hazard:null,routeCache:{}};
+ for(let f=0;f<floors;f++){
+  const rooms=[...top,...bot].map((r,i)=>{
+   const lobby=f===0&&r.side==='bot'&&i===top.length+lobbyIdx;
+   const wash=!lobby&&r.side==='top'&&i===0&&top.length>2&&type!=='auditorium';
+   const kind=lobby?'lobby':wash?'washroom':(type==='hostel'&&f===0&&r.side==='top'&&i===top.length-1)?'office':T.furn;
+   const label=lobby?T.lobby:wash?'Washroom':kind==='office'&&type!=='office'?'Warden office':T.room;
+   return {...r,id:i,lobby,kind,label,dx:(r.x0+r.x1)/2,dy:r.side==='top'?cTop:cBot};});
+  plan.floorsData.push({rooms});
+ }
+ const lobby=plan.floorsData[0].rooms.find(r=>r.lobby);
+ plan.exits=[{id:'West exit',x:-4,y:cy,ax:1.5,ay:cy,wall:'w'},{id:'East exit',x:L+4,y:cy,ax:L-1.5,ay:cy,wall:'e'},
+  {id:'Main exit',x:lobby.dx,y:D+4,ax:lobby.dx,ay:(lobby.y0+lobby.y1)/2,wall:'s',room:lobby}];
+ if(inc){
+  // incident area: one room (not the lobby) on a chosen floor
+  const hf=Math.floor(rnd()*floors),cand=plan.floorsData[hf].rooms.filter(r=>!r.lobby);
+  const hr=cand[Math.floor(rnd()*cand.length)];
+  plan.hazard={floor:hf,x:hr.dx,y:(hr.y0+hr.y1)/2,r:Math.max(9,Math.min(16,(hr.x1-hr.x0)*0.75)),room:hr.id};
+  if(hf===0||inc.sev>=4){
+   const near=plan.exits.map(e=>({e,d:Math.hypot(e.ax-plan.hazard.x,e.ay-plan.hazard.y)})).sort((a,b)=>a.d-b.d)[0];
+   near.e.blocked=true;
+  }
+ }
+ // responders come in through the main entrance (or the nearest open exit when it is blocked)
+ plan.entrance=plan.exits.find(e=>e.wall==='s'&&!e.blocked)||plan.exits.find(e=>!e.blocked);
+ evacBuildGraph(plan);
+ return plan;
+}
+
+function evacBuildGraph(plan){
+ const nodes=[],adj=[],key={};
+ const add=(id,f,x,y,extra={})=>{if(key[id]!==undefined)return key[id];key[id]=nodes.length;nodes.push({id,f,x,y,...extra});adj.push([]);return key[id];};
+ const hz=plan.hazard;
+ const segNear=(f,a,b)=>{ if(!hz||f!==hz.floor)return false;
+  const dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((hz.x-a.x)*dx+(hz.y-a.y)*dy)/l2));
+  return Math.hypot(a.x+dx*t-hz.x,a.y+dy*t-hz.y)<hz.r;};
+ const link=(i,j,extra=0)=>{const a=nodes[i],b=nodes[j];
+  let c=(a.f===b.f?Math.hypot(a.x-b.x,a.y-b.y):0)+extra;
+  if(a.f===b.f&&segNear(a.f,a,b))c+=400;      // through the incident area: only if nothing else works
+  adj[i].push([j,c]);adj[j].push([i,c]);};
+ for(let f=0;f<plan.floors;f++){
+  const rooms=plan.floorsData[f].rooms;
+  const xs=new Set([1.5,plan.L-1.5,...rooms.map(r=>r.dx),...plan.stairs.map(s=>s.cx)]);
+  const sorted=[...xs].sort((a,b)=>a-b);
+  const cid=sorted.map(x=>add(`c${f}_${x.toFixed(2)}`,f,x,plan.cy,{corr:true}));
+  for(let i=1;i<cid.length;i++)link(cid[i-1],cid[i]);
+  const cAt=x=>cid[sorted.indexOf(x)];
+  rooms.forEach(r=>{r.door=add(`d${f}_${r.id}`,f,r.dx,r.dy,{door:true});r.corr=cAt(r.dx);link(r.door,r.corr);});
+  plan.stairs.forEach(s=>{const n=add(`s${f}_${s.id}`,f,s.cx,s.cyIn,{stair:s.id});link(n,cAt(s.cx));
+   if(f>0)link(n,key[`s${f-1}_${s.id}`],14);});          // one storey of stairs
+ }
+ const sink=add('safe',-1,0,0);
+ plan.exits.forEach(e=>{
+  const n=add(`x_${e.id}`,0,e.x,e.y,{exit:e.id});e.node=n;
+  if(e.room){const lc=add('lobby',0,e.ax,e.ay);link(e.room.door,lc);link(lc,n);}
+  else{const c=add(`c0_${e.ax.toFixed(2)}`,0,e.ax,e.ay);link(c,n);}
+  if(!e.blocked)adj[n].push([sink,0]);
+ });
+ plan.nodes=nodes;plan.adj=adj;plan.sink=sink;plan.key=key;
+ evacSolve(plan);
+}
+function evacSolve(plan){            // distance to safety from every node, and the next step on that shortest way
+ const nodes=plan.nodes,adj=plan.adj,sink=plan.sink;
+ const dist=new Array(nodes.length).fill(Infinity),next=new Array(nodes.length).fill(-1);
+ const radj=nodes.map(()=>[]);adj.forEach((es,i)=>es.forEach(([j,c])=>radj[j].push([i,c])));
+ dist[sink]=0;const done=new Set();
+ while(true){let u=-1,best=Infinity;for(let i=0;i<nodes.length;i++)if(!done.has(i)&&dist[i]<best){best=dist[i];u=i;}
+  if(u<0)break;done.add(u);
+  for(const [v,c] of radj[u]){if(dist[u]+c<dist[v]){dist[v]=dist[u]+c;next[v]=u;}}}
+ plan.dist=dist;plan.next=next;
+}
+const evacPt=o=>({f:o.f,x:o.x,y:o.y,stair:o.stair,exit:o.exit,gate:o.gate});
+function evacRouteFrom(plan,startNode){
+ const pts=[];let n=startNode,guard=0;
+ while(n>=0&&n!==plan.sink&&guard++<500){pts.push(evacPt(plan.nodes[n]));n=plan.next[n];}
+ return pts;
+}
+function evacPath(plan,src,dst){            // shortest walk between two nodes (responders, who go in, not out)
+ const n=plan.nodes.length,d=new Float64Array(n).fill(Infinity),prev=new Int32Array(n).fill(-1),seen=new Uint8Array(n);
+ d[src]=0;
+ for(;;){let u=-1,b=Infinity;for(let i=0;i<n;i++)if(!seen[i]&&d[i]<b){b=d[i];u=i;}
+  if(u<0||u===dst)break;seen[u]=1;
+  for(const [v,c] of plan.adj[u]){if(v===plan.sink)continue;if(d[u]+c<d[v]){d[v]=d[u]+c;prev[v]=u;}}}
+ const out=[];for(let v=dst,g=0;v>=0&&g<500;v=prev[v],g++){out.unshift(evacPt(plan.nodes[v]));if(v===src)break;}
+ return out;
+}
+// Per-walker route data: segment lengths, distance along the route, and the queues (stairwells, exit doors) on it.
+function evacPrepRoute(a){
+ const r=a.route,n=r.length;a.len=new Float32Array(Math.max(1,n-1));a.cum=new Float32Array(n);
+ for(let j=1;j<n;j++){const A=r[j-1],Bp=r[j],l=A.f===Bp.f?Math.hypot(Bp.x-A.x,Bp.y-A.y):0;a.len[j-1]=l;a.cum[j]=a.cum[j-1]+l;}
+ a.gates=[];
+ if(!a.resp)for(let i=0;i<n-1;i++){const A=r[i],Bp=r[i+1];let key=null,h=0;
+  if(A.f!==Bp.f){key='S'+A.f+A.stair;h=0.32;}                   // about three people a second into a stairwell
+  else if(Bp.exit&&!A.exit){key='X'+Bp.exit;h=0.16;}             // about six a second through an exit door
+  else if(Bp.gate&&!A.gate){key='G'+Bp.gate;h=0.2;}              // an inner door (auditorium rear doors)
+  if(!key)continue;
+  let j=i;while(j>0&&r[j-1].f===r[j].f)j--;
+  a.gates.push({i,key,h,stairIn:i>0&&r[i-1].f!==A.f,maxBack:a.cum[i]-a.cum[j]});}
+ a.seg=0;a.u=0;a.gp=0;a.ticket=null;a.stairT=0;a.onStair=null;a.lat=0;a.wait=false;a.moving=false;
+}
+
+// Pre-movement time after the alarm: people in or beside the incident area go at once; elsewhere some go within
+// seconds and others take up to about a minute to react, unless a responder reaches them first.
+function evacPreMove(rnd,near){return near?0.3+rnd()*2.5:rnd()<0.45?1+rnd()*7:10+rnd()*50;}
+function evacSpawn(plan,inc){
+ // Exactly the incident's People value, spread over every room in proportion to its floor area.
+ const N=Math.max(0,Math.floor(+inc.ppl||0));
+ const rnd=evacRng(evacHash(plan.name+'#people#'+inc.id+'#'+N));
+ const shirts=[0x60a5fa,0xf472b6,0xa78bfa,0xfbbf24,0x34d399,0xf87171,0x22d3ee,0xfb923c,0xe2e8f0];
+ const skins=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0xffdbac];
+ const rooms=[];plan.floorsData.forEach((fd,f)=>fd.rooms.forEach(r=>rooms.push({f,r,w:(r.x1-r.x0)*(r.y1-r.y0)*(r.kind==='washroom'?0.3:1)})));
+ const W=rooms.reduce((s,o)=>s+o.w,0)||1;
+ rooms.forEach(o=>{const q=N*o.w/W;o.n=Math.floor(q);o.frac=q-o.n;});
+ const rest=N-rooms.reduce((s,o)=>s+o.n,0);
+ rooms.slice().sort((a,b)=>b.frac-a.frac).slice(0,rest).forEach(o=>o.n++);
+ const out=[];
+ if(plan.aud)evacAudStarts(plan,N,rnd).forEach(s=>{        // auditorium: from seats along the row to an aisle
+  const base=plan.routeCache[s.node]||(plan.routeCache[s.node]=evacRouteFrom(plan,s.node));
+  const ex=base[base.length-1]&&base[base.length-1].exit||plan.exits.find(e=>!e.blocked).id;
+  const nearHz=!!plan.hazard&&Math.hypot(s.x-plan.hazard.x,s.y-plan.hazard.y)<plan.hazard.r*1.5;
+  out.push({route:[{f:0,x:s.x,y:s.y},...s.pre,...base],exit:ex,f:0,speed:4.5+rnd()*2,delay:evacPreMove(rnd,nearHz),phase:rnd()*6.28,lane:(rnd()-0.5)*2,
+   startNode:s.node,preN:s.pre.length,nearHz,
+   shirt:shirts[Math.floor(rnd()*shirts.length)],skin:skins[Math.floor(rnd()*skins.length)],pants:0x1f2937,safe:false,rot:rnd()*6.28});});
+ else rooms.forEach(({f,r,n})=>{
+  if(!n)return;
+  const base=plan.routeCache[r.door]||(plan.routeCache[r.door]=evacRouteFrom(plan,r.door));
+  const ex=base[base.length-1]&&base[base.length-1].exit||plan.exits.find(e=>!e.blocked).id;
+  for(let k=0;k<n;k++){
+   const x=r.x0+1.2+rnd()*Math.max(0.1,r.x1-r.x0-2.4),y=r.y0+1.2+rnd()*Math.max(0.1,r.y1-r.y0-2.4);
+   const nearHz=!!plan.hazard&&f===plan.hazard.floor&&Math.hypot(x-plan.hazard.x,y-plan.hazard.y)<plan.hazard.r*1.5;
+   out.push({route:[{f,x,y},...base],exit:ex,f,speed:5+rnd()*2,delay:evacPreMove(rnd,nearHz),phase:rnd()*6.28,lane:(rnd()-0.5)*2,
+    startNode:r.door,preN:0,nearHz,
+    shirt:shirts[Math.floor(rnd()*shirts.length)],skin:skins[Math.floor(rnd()*skins.length)],pants:0x1f2937,safe:false,rot:rnd()*6.28});
+  }
+ });
+ // assembly points: a grid outside each exit, sized to the number of people using it
+ const per={};out.forEach(a=>{(per[a.exit]=per[a.exit]||[]).push(a);});
+ plan.assembly={};
+ Object.entries(per).forEach(([id,list])=>{
+  const e=plan.exits.find(q=>q.id===id),cols=Math.max(4,Math.ceil(Math.sqrt(list.length*1.4))),sp=1.6,rows=Math.ceil(list.length/cols);
+  plan.assembly[id]={cols,rows,sp};
+  list.forEach((a,i)=>{const c=i%cols,rw=Math.floor(i/cols),off=(c-(cols-1)/2)*sp;
+   const g=e.wall==='w'?{x:e.x-6-rw*sp,y:e.y+off}:e.wall==='e'?{x:e.x+6+rw*sp,y:e.y+off}:{x:e.x+off,y:e.y+6+rw*sp};
+   a.route.push({f:0,x:g.x,y:g.y});a.exIdx=a.route.findIndex(q=>q.exit);evacPrepRoute(a);});
+ });
+ return out;
+}
+
+// ── Movement: walking, queueing at stairwells and exit doors, stairs ────────────────────────────────────────────
+const EVAC_STAIR_S=2.4;
+function evacGate(key,h){return EVAC.gates[key]||(EVAC.gates[key]={issued:0,served:0,next:0,h});}
+function evacSlot(i,g){return Math.min(1.15*Math.floor(i/3),g.maxBack);}   // three abreast, 1.15 apart
+function evacAdvance(a,dt){
+ const r=a.route,t=EVAC.t;
+ if(a.onStair){
+  a.stairT+=dt;a.onStair.p=Math.min(1,a.stairT/EVAC_STAIR_S);
+  if(a.stairT>=EVAC_STAIR_S){a.stairT=0;a.seg++;a.u=0;a.onStair=null;a.f=r[a.seg].f;}
+  return;
+ }
+ let move=a.speed*dt;a.wait=false;
+ for(let guard=0;guard<60&&move>1e-6;guard++){
+  const A=r[a.seg],Bp=r[a.seg+1];
+  if(!Bp){if(a.resp)a.posted=true;else a.safe=true;break;}
+  let g=a.gates[a.gp],G=g&&evacGate(g.key,g.h);
+  if(g&&g.i===a.seg&&a.u===0){                                   // at the head of a queue
+   if(g.stairIn){if(t<G.next){a.wait=true;break;}G.next=t+G.h;a.gp++;}   // already in the stairwell: keep moving down
+   else{if(a.ticket==null)a.ticket=G.issued++;
+    if(a.ticket!==G.served||t<G.next){a.wait=true;break;}
+    G.served++;G.next=t+G.h;a.ticket=null;a.gp++;}
+   g=a.gates[a.gp];G=g&&evacGate(g.key,g.h);                    // next queue on the route, if any
+  }
+  if(A.f!==Bp.f){a.stairT=0;a.latS=a.lat;a.onStair={from:Math.max(A.f,Bp.f),id:A.stair||Bp.stair,p:0,up:Bp.f>A.f};break;}
+  const l=a.len[a.seg],s=a.cum[a.seg]+a.u*l;
+  let lim=Infinity;
+  if(g&&!g.stairIn&&g.i>=a.seg){                                  // stop at our place in the queue ahead
+   if(a.ticket==null){const join=a.cum[g.i]-evacSlot(G.issued-G.served,g);
+    if(s>=join-0.05)a.ticket=G.issued++;else lim=join-s;}
+   if(a.ticket!=null)lim=a.cum[g.i]-evacSlot(a.ticket-G.served,g)-s;
+  }
+  const rest=(1-a.u)*l,mv=Math.min(move,Math.max(0,lim));
+  if(mv>=rest-1e-4){move=Math.max(0,move-rest);a.seg++;a.u=0;a.f=Bp.f;continue;}   // reached the node (within rounding)
+  if(mv<=1e-6){a.wait=true;break;}
+  a.u+=mv/l;if(mv<move)a.wait=true;break;
+ }
+}
+function evacStep(dt){
+ let allSafe=true;const t=EVAC.t;
+ for(const a of EVAC.avatars){
+  if(a.safe)continue;allSafe=false;
+  if(t<a.delay){a.moving=false;continue;}
+  evacAdvance(a,dt);a.moving=!a.wait&&!a.safe;if(a.moving)a.phase+=dt*7;
+  // lateral place: spread across the corridor, three abreast in a queue, centred in rooms, doors and at assembly
+  const g=a.gates[a.gp];let lat=0;
+  if(a.ticket!=null&&g){lat=(((a.ticket-evacGate(g.key,g.h).served)%3)-1)*1.1;}
+  else if(a.seg>0&&a.seg<a.route.length-2&&!a.route[a.seg].exit&&!a.route[a.seg+1].stair)lat=a.lane*(EVAC.plan.laneW||1.2);   // centre up before a stairwell
+  a.lat+=(lat-a.lat)*Math.min(1,dt*5);
+ }
+ for(const a of EVAC.resp){
+  if(t<a.delay){a.moving=false;continue;}
+  evacRespStep(a,dt);
+ }
+ if(t-(EVAC.rtick||0)>=0.25){EVAC.rtick=t;evacRespTick();}
+ if(EVAC.hosing&&EVAC.hzLevel>0.12)EVAC.hzLevel=Math.max(0.12,EVAC.hzLevel-dt*0.011*EVAC.hosing);   // crews knocking the fire down
+ return allSafe;
+}
+
+// ── Responders from the units dispatched to this incident ─────────────────────────────────────────────────────
+// Each crew member works through tasks: enter → assist (walk to someone who has not started moving) → escort (walk
+// them out, a step behind) → next person … ; fire crews go to the incident area and tackle it; when everyone is out,
+// crews leave the building. Paramedics assist people who start in the incident area (and anyone flagged injured);
+// no injuries are invented. Responders are never counted as evacuees.
+function evacUnitEta(f){
+ if(!f||!f.m)return null;let d=0,prev=f.m.position;
+ const pts=(f.waypoints&&f.waypoints.length)?f.waypoints:(f.target?[f.target]:[]);
+ pts.forEach(p=>{d+=Math.hypot(p.x-prev.x,p.z-prev.z);prev=p;});
+ return d/(f.pathSpeed||SPEED);
+}
+function evacSyncUnits(){
+ const inc=EVAC.incRef;if(!inc||EVAC.mode!=='evac')return;
+ (inc.got||[]).forEach(f=>{if(!EVAC.units.some(u=>u.f===f))EVAC.units.push({f,type:f.type,idx:EVAC.units.length,status:'en route',on:false,escorted:0});});
+ EVAC.units.forEach(u=>{
+  if(u.on||u.status==='recalled')return;
+  if(u.seen){if(EVAC.t>=1+u.idx*0.8)evacArrive(u);return;}      // replay: units already on scene arrive again
+  const f=u.f;
+  if(f.inc===inc&&f.state==='work')evacArrive(u);
+  else if(f.inc!==inc){if((inc.fin||0)>0||inc.state==='done')evacArrive(u);else u.status='recalled';}
+  else u.eta=evacUnitEta(f);
+ });
+}
+function evacVehiclePos(i){
+ const p=EVAC.plan,e=p.entrance,as=p.assembly&&p.assembly[e.id],depth=6+(as?as.rows*as.sp:0)+9;
+ const off=(i%2?1:-1)*(9+Math.floor(i/2)*8);
+ return e.wall==='s'?{x:e.x+off,y:e.y+depth,rot:0}:e.wall==='w'?{x:e.x-depth,y:e.y+off,rot:Math.PI/2}:{x:e.x+depth,y:e.y+off,rot:Math.PI/2};
+}
+function evacRespPost(p,kind,k,u,n){          // a fixed position per crew member, used when there is nobody to assist
+ if(p.aud)return evacAudPost(p,kind,k,u,n);
+ const hz=p.hazard,e=p.entrance;let target,end,face;
+ if(kind==='fire'){                                          // to the door of the incident room
+  const r=p.floorsData[hz.floor].rooms.find(q=>q.id===hz.room);target=r.corr;
+  end={f:hz.floor,x:r.dx+(k-(n-1)/2)*1.5,y:p.cy+(r.side==='top'?-1:1)*(p.cw/2-1.4)};face=Math.atan2(0,r.side==='top'?-1:1);
+ }else if(kind==='med'){                                     // corridor beside the incident area, outside it
+  let best=null,bd=Infinity;p.nodes.forEach((o,i)=>{if(o.f!==hz.floor||!o.corr)return;const d=Math.hypot(o.x-hz.x,o.y-hz.y);
+   const sc=d>=hz.r*0.9?d:d+1000;if(sc<bd){bd=sc;best=i;}});
+  target=best;const o=p.nodes[best];end={f:o.f,x:o.x+(k-(n-1)/2)*1.6,y:o.y+(o.y<hz.y?-1:1)*1.2};face=Math.atan2(hz.x-o.x,hz.y-o.y);
+ }else{                                                      // foot of a stairwell on the ground floor, guiding to exits
+  const s=p.stairs[(k+u.idx)%p.stairs.length],key=`c0_${s.cx.toFixed(2)}`,o=p.nodes[p.key[key]];target=p.key[key];
+  end={f:0,x:o.x+(s.id==='W'?2.5:-2.5),y:o.y+(k%2?1.6:-1.6)+Math.floor(u.idx/2)*0.8};face=Math.atan2(e.x-o.x,e.y-o.y);
+ }
+ return{target,end,face};
+}
+function evacArrive(u){
+ const p=EVAC.plan,crew=EV_CREW[u.type]||EV_CREW.Security,e=p.entrance;
+ u.on=true;u.seen=true;u.status='on scene';
+ const v=evacVehiclePos(u.idx);u.veh=v;evacAddVehicle(v,crew);
+ for(let k=0;k<crew.n;k++){
+  const home={f:0,x:v.x+(k-1)*1.4,y:v.y+(e.wall==='s'?-3.2:0)};
+  const a={resp:true,kind:crew.kind,unit:u,k,route:[home],speed:6.5,delay:EVAC.t+k*0.6,phase:k,lane:0,post:0,lat:0,blend:0,
+   postInfo:evacRespPost(p,crew.kind,k,u,crew.n),home,node:e.node,task:'enter',shirt:crew.shirt,pants:crew.pants,skin:0xe0ac69,hat:crew.hat,f:0,rot:0};
+  a.face=a.postInfo.face;evacPrepRoute(a);
+  EVAC.resp.push(a);evacColorAvatar(EVAC.avatars.length+EVAC.resp.length-1,a);
+  if(EVAC.done){a.task='out';a.posted=true;a.face=Math.atan2(e.x-home.x,e.y-home.y);}  // everyone is already out: stand by
+  else evacRespNext(a,home,null);
+ }
+ if(EVAC.crowd)EVAC.crowd.label.push({u,lb:evacAddLabel(`${crew.icon} ${crew.label}`,crew.kind)});
+ if(typeof feed==='function')feed(`<span style="color:#38bdf8">${crew.icon} ${u.type} crew</span> entering ${EVAC.building} (interior simulation)`);
+}
+function evacDists(plan,src){                 // Dijkstra over the walkable graph (not through the safety sink)
+ const n=plan.nodes.length,d=new Float64Array(n).fill(Infinity),prev=new Int32Array(n).fill(-1),seen=new Uint8Array(n);
+ d[src]=0;
+ for(;;){let u=-1,b=Infinity;for(let i=0;i<n;i++)if(!seen[i]&&d[i]<b){b=d[i];u=i;}
+  if(u<0)break;seen[u]=1;
+  for(const [v,c] of plan.adj[u]){if(v===plan.sink)continue;if(d[u]+c<d[v]){d[v]=d[u]+c;prev[v]=u;}}}
+ return{d,prev};
+}
+// Points from the evacuee's start node back to where they are (the row lane for a seat, or a step inside the room).
+function evacApproach(ev){
+ const r=ev.route,n=ev.preN||0,out=[];
+ for(let i=n;i>=1;i--)out.push({f:r[i].f,x:r[i].x,y:r[i].y});
+ if(!n){const A=r[0],B=r[1]||A,d=Math.hypot(B.x-A.x,B.y-A.y)||1,k=Math.min(1,1.1/d);out.push({f:A.f,x:A.x+(B.x-A.x)*k,y:A.y+(B.y-A.y)*k});}
+ return out;
+}
+function evacRespGo(a,from,fromNode,target,tail,task){
+ const p=EVAC.plan,src=fromNode==null?p.entrance.node:fromNode,lead=Array.isArray(from)?from:[from];
+ a.route=[...lead.map(q=>({f:q.f,x:q.x,y:q.y})),...evacPath(p,src,target),...tail.map(q=>({f:q.f,x:q.x,y:q.y}))];
+ evacPrepRoute(a);a.node=target;a.task=task;a.posted=false;a.follow=null;a.taskT=EVAC.t;a.f=a.route[0].f;
+}
+function evacRespPick(a,fromNode){           // nearest person who has not started moving and whom we can reach in time
+ // paramedics go first to anyone flagged injured or starting in the incident area, then help everyone else
+ const p=EVAC.plan,{d}=evacDists(p,fromNode==null?p.entrance.node:fromNode),t=EVAC.t,best=[null,null],bc=[Infinity,Infinity];
+ for(const ev of EVAC.avatars){
+  if(ev.safe||ev.claimed||t>=ev.delay)continue;
+  const c=d[ev.startNode];if(!isFinite(c)||c/a.speed+1>ev.delay-t)continue;
+  const g=a.kind==='med'&&(ev.nearHz||ev.injured)?0:1;
+  if(c<bc[g]){bc[g]=c;best[g]=ev;}
+ }
+ return best[0]||best[1];
+}
+function evacRespNext(a,P,node){
+ const p=EVAC.plan;
+ if(EVAC.done){if(a.task!=='out'&&a.task!=='exit')evacRespGo(a,P,node,p.entrance.node,[a.home],'exit');return;}
+ if(a.kind!=='fire'){const ev=evacRespPick(a,node);
+  if(ev){ev.claimed=a;a.target=ev;evacRespGo(a,P,node,ev.startNode,evacApproach(ev),'assist');return;}}
+ const po=a.postInfo;evacRespGo(a,P,node,po.target,[po.end],a.kind==='fire'?'toHose':'toPost');
+}
+function evacRespArrive(a){                  // end of the current walk
+ const ev=a.target,P=a.route[a.route.length-1],t=EVAC.t;
+ a.posted=false;
+ if(EVAC.done&&a.task!=='exit'&&a.task!=='out'){if(ev&&ev.claimed===a)ev.claimed=null;a.target=null;evacRespNext(a,P,a.node);return;}   // everyone is out: leave
+ if(a.task==='assist'){
+  a.target=null;
+  if(ev&&!ev.safe&&!ev.escort&&(t<ev.delay||Math.hypot(evacWhere(ev,EVAC.plan).x-P.x,evacWhere(ev,EVAC.plan).z-P.y)<3)){
+   ev.delay=Math.min(ev.delay,t);ev.escort=a;a.follow=ev;a.task='escort';a.bfrom=a.lw;a.blend=a.lw?1:0;a.taskT=t;
+   EVAC.escorted++;a.unit.escorted=(a.unit.escorted||0)+1;evacPrompt(P,ev.f,5);return;}
+  if(ev&&ev.claimed===a)ev.claimed=null;
+  const back=evacApproach(ev||{route:[P,P],preN:0}).reverse();         // back along the row, then on to the next task
+  evacRespNext(a,[P,...back.slice(1)],a.node);return;
+ }
+ if(a.task==='toHose'){a.task='hose';a.posted=true;a.face=a.postInfo.face;return;}
+ if(a.task==='toPost'){a.task='post';a.posted=true;a.face=a.postInfo.face;evacPrompt(P,P.f,10);return;}
+ if(a.task==='exit'){a.task='out';a.posted=true;const e=EVAC.plan.entrance;a.face=Math.atan2(e.x-P.x,e.y-P.y);return;}
+ if(a.task==='enter'||a.task==='out'){a.posted=true;return;}
+}
+function evacFollowPos(ev,back,lat){          // a point `back` behind the evacuee along their own route, stairs included
+ const p=EVAC.plan,r=ev.route,LAG=0.1;
+ const stairAt=(i,q)=>{const A=r[i],B=r[i+1],w=evacWhere0({onStair:{from:Math.max(A.f,B.f),id:A.stair||B.stair,up:B.f>A.f,p:q},lane:0.6},p);return{f:w.fl,x:w.x,y:w.z,h:w.y};};
+ const seg=Math.min(ev.seg,r.length-1);let j=seg;while(j>0&&r[j-1].f===r[j].f)j--;
+ let s;
+ if(ev.onStair){const pf=ev.onStair.p-LAG;if(pf>=0)return stairAt(seg,pf);s=ev.cum[seg]+pf/LAG*back;}
+ else s=ev.cum[seg]+ev.u*(ev.len[seg]||0)-back;
+ if(s<ev.cum[j]&&j>0&&r[j-1].f!==r[j].f)return stairAt(j-1,Math.max(0,1-LAG*(ev.cum[j]-s)/back));   // still on the flight behind them
+ s=Math.max(ev.cum[j],s);
+ let k=seg;while(k>j&&ev.cum[k]>s)k--;
+ const A=r[k],B=r[k+1]&&r[k+1].f===A.f?r[k+1]:A,l=ev.len[k]||0,u=l>1e-6?Math.min(1,(s-ev.cum[k])/l):0;
+ let x=A.x+(B.x-A.x)*u,y=A.y+(B.y-A.y)*u;const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy);
+ if(lat&&L>1e-6){x+=-dy/L*lat;y+=dx/L*lat;}
+ return{f:A.f,x,y,h:p.heightAt?p.heightAt(x,y):A.f*EV_FH};
+}
+function evacPrompt(P,f,rad){                 // a responder tells nearby people who have not moved yet to go now
+ const t=EVAC.t;
+ for(const ev of EVAC.avatars){if(ev.safe||t>=ev.delay||ev.f!==f)continue;const s=ev.route[0];
+  if(!ev.prompted&&Math.abs(s.x-P.x)<rad&&Math.abs(s.y-P.y)<rad&&Math.hypot(s.x-P.x,s.y-P.y)<rad){ev.delay=Math.min(ev.delay,t+0.4+Math.random()*1.4);ev.prompted=true;}}
+}
+function evacRespStep(a,dt){
+ const t=EVAC.t;
+ if(a.blend>0)a.blend=Math.max(0,a.blend-dt*2.5);
+ if(a.follow){const ev=a.follow;
+  a.moving=ev.moving;if(a.moving)a.phase+=dt*7;
+  if(ev.safe||ev.seg>=ev.exIdx){                              // they are through the exit: back to work
+   const P=evacFollowPos(ev,1.4,0),ex=EVAC.plan.exits.find(e=>e.id===ev.exit);
+   ev.escort=null;a.follow=null;a.bfrom=a.lw;a.blend=a.lw?1:0;
+   evacRespNext(a,{f:P.f,x:P.x,y:P.y},ex?ex.node:a.node);}
+  return;}
+ if(a.posted){a.moving=false;a.phase+=dt*4;return;}
+ evacAdvance(a,dt);a.moving=!a.posted;a.phase+=dt*7;
+ if(a.posted)evacRespArrive(a);
+ else if(t-(a.taskT||0)>120){a.taskT=t;evacRespNext(a,evacWherePlan(a),a.node);}   // safety net: never stuck on a task
+}
+function evacWherePlan(a){const w=evacWhere(a,EVAC.plan);return{f:w.fl,x:w.x,y:w.z};}
+function evacRespTick(){                      // a few times a second: prompting, posted crews re-tasking, the hazard
+ const t=EVAC.t;let hosing=0;
+ for(const a of EVAC.resp){
+  if(t<a.delay||a.task==='out')continue;
+  const w=a.lw;if(!w)continue;const P={x:w.x,y:w.z};
+  evacPrompt(P,w.fl,a.task==='post'?10:a.task==='hose'?6:4.5);
+  if(a.task==='hose')hosing++;
+  if(a.task==='post'&&!EVAC.done&&a.kind!=='fire'&&t-(a.taskT||0)>1){a.taskT=t;const ev=evacRespPick(a,a.node);
+   if(ev){a.bfrom=a.lw;a.blend=1;ev.claimed=a;a.target=ev;evacRespGo(a,a.route[a.route.length-1],a.node,ev.startNode,evacApproach(ev),'assist');}}
+ }
+ EVAC.hosing=hosing;
+}
+function evacUnitState(u){
+ if(!u.on)return u.status==='recalled'?'recalled':u.eta!=null?`en route · ~${Math.max(1,Math.round(u.eta))}s`:'en route';
+ const crew=EVAC.resp.filter(a=>a.unit===u),has=t=>crew.some(a=>a.task===t),fire=EVAC.inc&&EVAC.inc.type==='Fire';
+ const s=crew.every(a=>a.task==='out')?'safe · outside':has('escort')?'escorting':has('assist')?'assisting':
+  has('hose')?(fire?'fighting the fire':'securing the area'):has('toHose')?'heading to the incident':has('post')?'guiding':has('exit')?'leaving the building':'entering';
+ return s+(u.escorted?` · ${u.escorted} escorted`:'');
+}
+
+// ── 3D scene ───────────────────────────────────────────────────────────────────────────────────────────────
+function evacFloorName(f){return f===0?'Ground':`Floor ${f}`;}
+function evacLabel(text,bg,fg,h=3.2){
+ const c=document.createElement('canvas'),x=c.getContext('2d'),font='700 40px Inter,system-ui,sans-serif';
+ x.font=font;const w=Math.ceil(x.measureText(text).width)+36;c.width=w;c.height=64;
+ x.font=font;x.fillStyle=bg;x.beginPath();x.roundRect(0,0,w,64,14);x.fill();x.fillStyle=fg||'#fff';x.textBaseline='middle';x.fillText(text,18,34);
+ const t=new THREE.CanvasTexture(c);t.encoding=EVAC.renderer?EVAC.renderer.outputEncoding:THREE.LinearEncoding;
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true,toneMapped:false}));
+ s.scale.set(h*w/64,h,1);s.renderOrder=20;return s;
+}
+function evacAddLabel(text,kind){
+ const lb=evacLabel(text,kind==='fire'?'#b45309':kind==='med'?'#b91c1c':'#3730a3',null,2.2);lb.visible=false;EVAC.scene.add(lb);return lb;
+}
+function evacDisposeScene(){
+ if(!EVAC.scene)return;
+ EVAC.scene.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();
+  const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];
+  ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});
+ EVAC.scene=null;EVAC.floorGroups=[];EVAC.floorMats=[];EVAC.roomLabels=[];EVAC.crowd=null;EVAC.audGroups=null;EVAC.audCutLights=null;
+}
+function evacStairPose(p,st,a){
+ // flight 1 along the front half to the landing at the outer end, flight 2 back along the rear half
+ const land=st.id==='W'?st.x0+1.2:st.x1-1.2,front=p.cTop*0.74,back=p.cTop*0.26,mid=p.cTop/2,q=a.onStair.p;
+ const y=a.onStair.from*EV_FH-EV_FH*q;
+ const sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};          // ease the step on/off the flight so it is not a sideways snap
+ if(q<0.35){const k=q/0.35;return{x:st.cx+(land-st.cx)*k,z:mid+(front-mid)*sm(k/0.6),y};}
+ if(q<0.65)return{x:land,z:front+(back-front)*(q-0.35)/0.3,y};                     // across the landing
+ const k=(q-0.65)/0.35;return{x:land+(st.cx-land)*k,z:back+(mid-back)*sm((k-0.4)/0.6),y};
+}
+// Furnishings: plain boxes in plan coordinates (x along the building, z across it, y up), by room kind.
+const EV_C={wood:0x9a6b3f,dark:0x5b3a22,seat:0x2563eb,red:0xb91c1c,white:0xe5e7eb,blue:0x60a5fa,metal:0x9ca3af,
+ board:0x14532d,green:0x15803d,shelf:0x7c4a1e,book:0xd97706,sofa:0x475569,tile:0xcbd5e1,steel:0x64748b};
+function evacFurnish(r,p,add){
+ const back=r.side==='top'?r.y0:r.y1,fwd=r.side==='top'?1:-1;          // fwd: from back wall towards corridor
+ const x0=r.x0+1,x1=r.x1-1,w=x1-x0,zb=back+fwd*1.1,depth=Math.abs(r.y1-r.y0)-2.2,door=r.dx;
+ const free=(x,z)=>!(Math.abs(x-door)<2.4&&Math.abs(z-r.dy)<3.2);        // keep the doorway clear
+ const chair=(x,z,face,col=EV_C.seat)=>{add(x,0.45,z,0.6,0.08,0.6,col);add(x,0.22,z,0.5,0.44,0.5,EV_C.dark);add(x,0.85,z-face*0.28,0.6,0.8,0.08,col);};
+ const desk=(x,z,wd=1.6,d=0.8,col=EV_C.wood)=>add(x,0.38,z,wd,0.76,d,col);
+ switch(r.kind){
+  case 'class':{
+   add((x0+x1)/2,1.9,back+fwd*0.25,Math.min(6,w*0.55),1.3,0.12,EV_C.board);                     // board
+   desk(x0+1.4,zb+fwd*1.3,1.8,0.9,EV_C.dark);
+   for(let z=zb+fwd*3.6;Math.abs(z-back)<depth-0.6;z+=fwd*2.6)for(let x=x0+1.4;x<x1-0.8;x+=2.6)
+    if(free(x,z)){desk(x,z,1.7,0.7);chair(x,z+fwd*0.75,-fwd);}
+   break;}
+  case 'lab':{
+   for(let z=zb+fwd*2;Math.abs(z-back)<depth-1;z+=fwd*3.4){add((x0+x1)/2,0.45,z,w-2.5,0.9,1.3,EV_C.steel);
+    add((x0+x1)/2,0.92,z,w-2.4,0.06,1.4,EV_C.tile);
+    for(let x=x0+1.6;x<x1-1.2;x+=2.2)if(free(x,z+fwd*1.1))add(x,0.35,z+fwd*1.1,0.5,0.7,0.5,EV_C.metal);}
+   add(x1-0.6,1.1,zb+fwd*0.4,1.0,2.2,0.6,EV_C.metal);break;}
+  case 'ward':{
+   for(let x=x0+1.2;x<x1-1;x+=3.2){if(!free(x,zb+fwd*1.4))continue;
+    add(x,0.35,zb+fwd*1.4,1.3,0.7,2.3,EV_C.white);add(x,0.75,zb+fwd*0.5,1.1,0.18,0.5,0xffffff);
+    add(x,0.74,zb+fwd*1.8,1.25,0.12,1.4,EV_C.blue);add(x+1.0,0.4,zb+fwd*0.4,0.5,0.8,0.5,EV_C.metal);}
+   add((x0+x1)/2,0.5,r.dy-fwd*1.6,2.4,1.0,0.7,EV_C.white);break;}               // nursing counter
+  case 'dorm':{
+   add(x0+0.8,0.3,zb+fwd*1.4,1.2,0.6,2.2,EV_C.wood);add(x0+0.8,0.66,zb+fwd*1.4,1.1,0.14,2.0,EV_C.blue);
+   add(x1-0.8,0.3,zb+fwd*1.4,1.2,0.6,2.2,EV_C.wood);add(x1-0.8,0.66,zb+fwd*1.4,1.1,0.14,2.0,0xf472b6);
+   desk((x0+x1)/2,zb+fwd*0.5,1.6,0.7);chair((x0+x1)/2,zb+fwd*1.2,-fwd,EV_C.wood);
+   add(x0+0.6,1.1,zb+fwd*(Math.min(depth,6)-1),0.8,2.2,1.2,EV_C.dark);break;}
+  case 'library':{
+   for(let x=x0+1;x<x1-0.5;x+=2.4){add(x,1.3,zb+fwd*0.4,0.6,2.6,Math.min(4,depth*0.4),EV_C.shelf);
+    add(x,1.3,zb+fwd*0.4,0.66,2.4,Math.min(3.8,depth*0.4)-0.2,EV_C.book);}
+   const tz=zb+fwd*(Math.min(4,depth*0.4)+2.4);
+   for(let x=x0+2;x<x1-1.5;x+=4.2)if(free(x,tz)){desk(x,tz,3.0,1.4);chair(x-0.8,tz-fwd*1.0,fwd);chair(x+0.8,tz-fwd*1.0,fwd);chair(x-0.8,tz+fwd*1.0,-fwd);chair(x+0.8,tz+fwd*1.0,-fwd);}
+   break;}
+  case 'hall':{
+   add((x0+x1)/2,0.4,zb+fwd*1.4,w-1,0.8,2.6,EV_C.dark);                              // stage
+   for(let z=zb+fwd*4.2;Math.abs(z-back)<depth-0.8;z+=fwd*1.4)for(let x=x0+0.8;x<x1-0.4;x+=1.1)
+    if(free(x,z))chair(x,z,fwd,EV_C.red);
+   break;}
+  case 'dining':{
+   for(let z=zb+fwd*2;Math.abs(z-back)<depth-1;z+=fwd*3.6)for(let x=x0+2;x<x1-1.5;x+=3.6){
+    if(!free(x,z))continue;add(x,0.38,z,1.6,0.76,1.6,EV_C.wood);
+    [[-1.1,0],[1.1,0],[0,-1.1],[0,1.1]].forEach(([a,b])=>add(x+a,0.25,z+b,0.45,0.5,0.45,EV_C.red));}
+   add(x1-1.4,0.55,zb+fwd*0.7,2.4,1.1,0.9,EV_C.steel);break;}                            // serving counter
+  case 'office':{
+   desk(x0+2,zb+fwd*1.6,2.2,1.0,EV_C.dark);chair(x0+2,zb+fwd*0.8,fwd,0x111827);chair(x0+2,zb+fwd*2.6,-fwd,EV_C.sofa);
+   add(x1-0.5,1.0,zb+fwd*0.4,0.7,2.0,1.6,EV_C.metal);add(x1-1.2,0.5,r.dy-fwd*1.4,0.6,1.0,0.6,EV_C.green);
+   if(w>8){desk(x1-3,zb+fwd*1.6,2.0,1.0);chair(x1-3,zb+fwd*0.8,fwd,0x111827);}break;}
+  case 'washroom':{
+   for(let x=x0+0.9;x<x1-0.6;x+=1.8){add(x-0.9,1.0,zb+fwd*1.0,0.08,2.0,2.0,EV_C.tile);add(x,0.3,zb+fwd*0.4,0.5,0.6,0.6,0xffffff);}
+   add((x0+x1)/2,0.45,r.dy-fwd*1.0,w-1.5,0.9,0.6,EV_C.tile);break;}
+  case 'lobby':{
+   add(r.dx,0.55,zb+fwd*1.0,Math.min(6,w-2),1.1,1.0,EV_C.dark);                            // counter
+   add(x0+1.2,0.35,(r.y0+r.y1)/2,1.0,0.7,3.0,EV_C.sofa);add(x1-1.2,0.35,(r.y0+r.y1)/2,1.0,0.7,3.0,EV_C.sofa);
+   add(x0+1.2,0.6,zb+fwd*0.5,0.6,1.2,0.6,EV_C.green);add(x1-1.2,0.6,zb+fwd*0.5,0.6,1.2,0.6,EV_C.green);break;}
+ }
+}
+function evacMergeGeos(list){     // merge indexed BufferGeometries that share one material (positions, normals, uvs)
+ let nv=0,ni=0;list.forEach(g=>{nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;});
+ const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=new Float32Array(nv*2),idx=new (nv>65535?Uint32Array:Uint16Array)(ni);
+ let v=0,k=0;list.forEach(g=>{const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv;
+  pos.set(P.array,v*3);if(N)nor.set(N.array,v*3);if(U)uv.set(U.array,v*2);
+  if(g.index){const I=g.index.array;for(let i=0;i<I.length;i++)idx[k++]=I[i]+v;}else for(let i=0;i<P.count;i++)idx[k++]=v+i;
+  v+=P.count;});
+ const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(pos,3));out.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+ out.setAttribute('uv',new THREE.BufferAttribute(uv,2));out.setIndex(new THREE.BufferAttribute(idx,1));out.computeBoundingSphere();return out;
+}
+function evacMergeStatic(g){       // bake a group's plain opaque meshes into one mesh per material (same geometry, far fewer draw calls)
+ const by=new Map();
+ g.children.slice().forEach(o=>{if(!o.isMesh||o.isInstancedMesh||o.children.length||Array.isArray(o.material)||o.material.transparent||o.renderOrder||!o.visible)return;
+  o.updateMatrix();let L=by.get(o.material);if(!L)by.set(o.material,L=[]);L.push(o);});
+ by.forEach((L,m)=>{if(L.length<2)return;
+  const geos=L.map(o=>{const q=o.geometry.clone().applyMatrix4(o.matrix);g.remove(o);if(!o.geometry.userData.shared)o.geometry.dispose();return q;});
+  g.add(new THREE.Mesh(evacMergeGeos(geos),m));geos.forEach(q=>q.dispose());});
+}
+function evacBuildScene(){
+ evacDisposeScene();
+ if(EVAC.plan.aud)return evacBuildAudScene();
+ evacToneMap(false);
+ const p=EVAC.plan,S=new THREE.Scene();EVAC.scene=S;
+ S.background=new THREE.Color(0x070b14);
+ S.add(new THREE.HemisphereLight(0xe0f2fe,0x1e293b,0.95));
+ const sun=new THREE.DirectionalLight(0xffffff,0.65);sun.position.set(30,90,60);S.add(sun);
+ const W=x=>x-p.L/2,Z=y=>y-p.D/2;
+ const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:0.85,metalness:0.05,...o});
+ const buckets=new Map();          // static boxes are merged per floor group and material: one draw call each, same shapes
+ const box=(g,w,h,d,x,y,z,m)=>{let G=buckets.get(g);if(!G)buckets.set(g,G=new Map());let L=G.get(m);if(!L)G.set(m,L=[]);
+  L.push(new THREE.BoxGeometry(Math.max(0.01,w),h,Math.max(0.01,d)).translate(x,y,z));};
+ const withGaps=(x0,x1,gaps)=>{const segs=[];let c=x0;gaps.slice().sort((a,b)=>a[0]-b[0]).forEach(([a,b])=>{if(a>c)segs.push([c,a]);c=Math.max(c,b);});if(x1>c)segs.push([c,x1]);return segs;};
+ box(S,p.L+220,0.2,p.D+220,0,-0.5,0,mat(0x0c1424));
+ const lobby=p.floorsData[0].rooms.find(r=>r.lobby);
+ EVAC.floorGroups=[];EVAC.floorMats=[];EVAC.roomLabels=[];
+ const unit=new THREE.BoxGeometry(1,1,1);
+ for(let f=0;f<p.floors;f++){
+  const g=new THREE.Group();g.position.y=f*EV_FH;S.add(g);EVAC.floorGroups.push(g);
+  // one material set per floor, so upper floors can be ghosted in the all-floors cutaway
+  const M={slab:mat(0x3b4a61),room:mat(0x2a3850),lobby:mat(0x1d4d3a),corr:mat(0x56657d),wall:mat(0xdfe5ee),
+   low:mat(0xaab7c8),stair:mat(0x8592a6),landing:mat(0x6b7a90),furn:mat(0xffffff,{roughness:0.7})};
+  EVAC.floorMats.push(Object.values(M));
+  const wallX=(x0,x1,y,m,h=EV_WALL)=>{if(x1-x0>0.05)box(g,x1-x0,h,EV_T,W((x0+x1)/2),h/2,Z(y),m);};
+  const wallZ=(y0,y1,x,m,h=EV_WALL)=>{if(y1-y0>0.05)box(g,EV_T,h,y1-y0,W(x),h/2,Z((y0+y1)/2),m);};
+  const rooms=p.floorsData[f].rooms;
+  // slab, open above each stairwell on upper floors (the stairs below come up through it)
+  if(f===0)box(g,p.L,0.4,p.D,W(p.L/2),-0.2,Z(p.D/2),M.slab);
+  else{const [s0,s1]=p.stairs;
+   [[0,s0.x0],[s0.x1,s1.x0],[s1.x1,p.L]].forEach(([a,b])=>box(g,b-a,0.4,p.D,W((a+b)/2),-0.2,Z(p.D/2),M.slab));
+   p.stairs.forEach(s=>box(g,s.x1-s.x0,0.4,p.D-p.cTop,W(s.cx),-0.2,Z((p.cTop+p.D)/2),M.slab));}
+  box(g,p.L,0.06,p.cw,W(p.L/2),0.03,Z(p.cy),M.corr);
+  rooms.forEach(r=>box(g,r.x1-r.x0-0.3,0.05,r.y1-r.y0-0.3,W(r.dx),0.04,Z((r.y0+r.y1)/2),r.lobby?M.lobby:M.room));
+  // corridor walls with doorways (camera side cut low), partitions, outer walls, exit openings on the ground floor
+  const topGaps=rooms.filter(r=>r.side==='top').map(r=>[r.dx-1.6,r.dx+1.6]).concat(p.stairs.map(s=>[s.cx-2,s.cx+2]));
+  withGaps(0,p.L,topGaps).forEach(([a,b])=>wallX(a,b,p.cTop,M.wall));
+  withGaps(0,p.L,rooms.filter(r=>r.side==='bot').map(r=>[r.dx-1.6,r.dx+1.6])).forEach(([a,b])=>wallX(a,b,p.cBot,M.low,EV_LOW));
+  const xsTop=new Set(),xsBot=new Set();
+  rooms.forEach(r=>{const s=r.side==='top'?xsTop:xsBot;s.add(+r.x0.toFixed(3));s.add(+r.x1.toFixed(3));});
+  p.stairs.forEach(s=>{xsTop.add(+s.x0.toFixed(3));xsTop.add(+s.x1.toFixed(3));});
+  xsTop.forEach(x=>{if(x>0.1&&x<p.L-0.1)wallZ(0,p.cTop,x,M.wall);});
+  xsBot.forEach(x=>{if(x>0.1&&x<p.L-0.1)wallZ(p.cBot,p.D,x,M.low,EV_LOW);});
+  wallX(0,p.L,0,M.wall);
+  withGaps(0,p.L,f===0?[[lobby.dx-3.5,lobby.dx+3.5]]:[]).forEach(([a,b])=>wallX(a,b,p.D,M.low,EV_LOW));
+  [0,p.L].forEach(x=>{withGaps(0,p.D,f===0?[[p.cTop,p.cBot]]:[]).forEach(([a,b])=>{const full=b<=p.cTop+0.01;
+   wallZ(a,b,x,full?M.wall:M.low,full?EV_WALL:EV_LOW);});});
+  // stairs from this floor down to the one below: two flights and a landing, filling one storey
+  if(f>0)p.stairs.forEach(st=>{
+   const land=st.id==='W'?st.x0+1.2:st.x1-1.2,n=10,frontZ=p.cTop*0.74,backZ=p.cTop*0.26,wd=p.cTop*0.42,run=Math.abs(land-st.cx);
+   for(let i=0;i<n;i++){const k=(i+0.5)/n;
+    box(g,run/n+0.05,0.3,wd,W(st.cx+(land-st.cx)*k),-EV_FH/2*k-0.15,Z(frontZ),M.stair);
+    box(g,run/n+0.05,0.3,wd,W(land+(st.cx-land)*k),-EV_FH/2-EV_FH/2*k-0.15,Z(backZ),M.stair);}
+   box(g,2.6,0.3,p.cTop-0.6,W(land),-EV_FH/2-0.15,Z(p.cTop/2),M.landing);
+   box(g,run,0.08,0.12,W((st.cx+land)/2),-EV_FH/4+1.0,Z(p.cTop/2),M.stair);              // handrail between flights
+  });
+  // furnishings for every room on this floor in one instanced mesh
+  const parts=[];rooms.forEach(r=>evacFurnish(r,p,(x,y,z,w,h,d,c)=>parts.push([x,y,z,w,h,d,c])));
+  if(parts.length){
+   const im=new THREE.InstancedMesh(unit,M.furn,parts.length),m4=new THREE.Matrix4(),col=new THREE.Color();
+   const q=new THREE.Quaternion(),pos=new THREE.Vector3(),scl=new THREE.Vector3();
+   parts.forEach(([x,y,z,w,h,d,c],i)=>{pos.set(W(x),y,Z(z));scl.set(Math.abs(w),Math.abs(h),Math.abs(d));
+    m4.compose(pos,q,scl);im.setMatrixAt(i,m4);im.setColorAt(i,col.setHex(c));});
+   im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;g.add(im);
+  }
+  // labels: floor name, and room names (shown when one floor is selected)
+  const fl=evacLabel(evacFloorName(f)+(p.hazard&&f===p.hazard.floor?' · incident floor':''),'rgba(15,23,42,0.88)','#e2e8f0',3.4);
+  fl.position.set(W(0)-3,EV_WALL*0.6,Z(p.D/2));fl.center.set(1,0.5);g.add(fl);
+  rooms.forEach(r=>{const lb=evacLabel(r.label,'rgba(15,23,42,0.72)','#cbd5e1',1.7);
+   lb.position.set(W(r.dx),EV_WALL+0.6,Z((r.y0+r.y1)/2));g.add(lb);EVAC.roomLabels.push({f,lb});});
+  p.stairs.forEach(s=>{const lb=evacLabel(p.floors>1?'Stairs':'Store','rgba(15,23,42,0.72)','#cbd5e1',1.7);lb.position.set(W(s.cx),EV_WALL+0.6,Z(p.cTop/2));g.add(lb);EVAC.roomLabels.push({f,lb});});
+ }
+ // exits and assembly areas (ground floor)
+ const g0=EVAC.floorGroups[0],em=mat(0x22c55e,{emissive:0x15803d,emissiveIntensity:0.7}),bm=mat(0xef4444,{emissive:0xb91c1c,emissiveIntensity:0.7}),pm=mat(0x166534,{transparent:true,opacity:0.55});
+ p.exits.forEach(e=>{
+  const m=e.blocked?bm:em,h=EV_WALL*0.85;
+  if(e.wall==='s')box(g0,7,h,0.25,W(e.x),h/2,Z(p.D)+0.4,m);
+  else box(g0,0.25,h,p.cw,e.wall==='w'?W(0)-0.4:W(p.L)+0.4,h/2,Z(p.cy),m);
+  if(!e.blocked){const as=p.assembly&&p.assembly[e.id],ext=as?Math.max(9,as.rows*as.sp+4):9,wid=as?Math.max(10,as.cols*as.sp+2):10;
+   const pad=e.wall==='s'?[wid,ext,W(e.x),Z(e.y)+3+ext/2]:[ext,wid,e.wall==='w'?W(e.x)-3-ext/2:W(e.x)+3+ext/2,Z(p.cy)];
+   box(g0,pad[0],0.05,pad[1],pad[2],0.03,pad[3],pm);}
+  const lab=evacLabel(e.blocked?'✕ BLOCKED':e===p.entrance&&EVAC.mode==='evac'?'EXIT · responder entrance':'EXIT',e.blocked?'#b91c1c':'#15803d',null,2.8);
+  lab.position.set(e.wall==='w'?W(0)-1:e.wall==='e'?W(p.L)+1:W(e.x),EV_WALL+1.2,e.wall==='s'?Z(p.D)+1:Z(p.cy));g0.add(lab);
+ });
+ buckets.forEach((G,g)=>G.forEach((L,m)=>{g.add(new THREE.Mesh(evacMergeGeos(L),m));L.forEach(q=>q.dispose());}));
+ EVAC.hazardFx=null;EVAC.routeLines=[];
+ if(p.hazard){
+  const hz=p.hazard,hg=new THREE.Group();hg.position.set(W(hz.x),0,Z(hz.y));EVAC.floorGroups[hz.floor].add(hg);
+  const core=new THREE.Mesh(new THREE.CylinderGeometry(hz.r*0.55,hz.r*0.55,EV_WALL*0.9,28,1,true),
+   new THREE.MeshBasicMaterial({color:0xf97316,transparent:true,opacity:0.28,side:THREE.DoubleSide,depthWrite:false}));
+  core.position.y=EV_WALL*0.45;hg.add(core);
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(hz.r*0.28,20,14),new THREE.MeshBasicMaterial({color:0xef4444,transparent:true,opacity:0.55,depthWrite:false}));
+  glow.position.y=1.2;hg.add(glow);
+  const hl=evacLabel(`${(EVAC.inc&&EVAC.inc.type)||'Incident'} area`,'#c2410c',null,2.8);hl.position.y=EV_WALL+1.6;hg.add(hl);
+  EVAC.hazardFx={core,glow,hl,hg};
+  // evacuation routes: every door's route to its exit, drawn once per distinct segment
+  const seen=new Set(),rmat=new THREE.LineDashedMaterial({color:0x4ade80,dashSize:1.4,gapSize:1,transparent:true,opacity:0.95,depthTest:false});
+  const segs={};
+  Object.values(p.routeCache).forEach(route=>{for(let i=1;i<route.length;i++){const A=route[i-1],Bp=route[i];
+   const k=`${A.f}:${A.x.toFixed(1)},${A.y.toFixed(1)}>${Bp.f}:${Bp.x.toFixed(1)},${Bp.y.toFixed(1)}`;if(seen.has(k))continue;seen.add(k);
+   let pts;
+   if(A.f===Bp.f)pts=[new THREE.Vector3(W(A.x),0.25,Z(A.y)),new THREE.Vector3(W(Bp.x),0.25,Z(Bp.y))];
+   else{const st=p.stairs.find(s=>s.id===A.stair);pts=[];for(let j=0;j<=16;j++){const q=evacStairPose(p,st,{onStair:{from:A.f,p:j/16}});
+    pts.push(new THREE.Vector3(W(q.x),q.y-A.f*EV_FH+0.3,Z(q.z)));}}
+   const out=segs[A.f]||(segs[A.f]=[]);for(let j=1;j<pts.length;j++)out.push(pts[j-1],pts[j]);}});
+  Object.entries(segs).forEach(([f,pts])=>{const ln=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),rmat);   // one dashed line set per floor
+   ln.computeLineDistances();ln.renderOrder=5;EVAC.floorGroups[f].add(ln);EVAC.routeLines.push(ln);});
+ }
+ if(EVAC.mode==='evac')evacBuildCrowd();
+ evacPoseAvatars();
+}
+function evacAddVehicle(v,crew){
+ const p=EVAC.plan,g=new THREE.Group(),m=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.6});
+ const part=(w,h,d,x,y,z,c)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m(c));b.position.set(x,y,z);g.add(b);};
+ part(3.2,2.6,7,0,1.6,0,crew.veh);part(3.25,0.5,7.05,0,1.5,0,crew.stripe);part(3.0,1.6,2,0,1.1,4.4,crew.veh);
+ part(2.9,0.8,0.1,0,1.5,5.42,0x1e293b);part(2.2,0.3,0.6,0,3.05,1,0x38bdf8);
+ [[-1.5,-2.4],[1.5,-2.4],[-1.5,2.6],[1.5,2.6]].forEach(([x,z])=>part(0.4,1,1,x,0.5,z,0x111827));
+ g.position.set(v.x-p.L/2,0,v.y-p.D/2);g.rotation.y=v.rot+Math.PI;EVAC.scene.add(g);
+}
+// Avatars: one instanced mesh per body part, so hundreds of people draw in a handful of calls.
+const EV_GEO={};
+function evacGeo(){
+ if(EV_GEO.leg)return EV_GEO;
+ EV_GEO.leg=new THREE.BoxGeometry(0.28,1.0,0.32).translate(0,-0.5,0);EV_GEO.arm=new THREE.BoxGeometry(0.2,0.85,0.24).translate(0,-0.425,0);
+ EV_GEO.torso=new THREE.BoxGeometry(0.78,0.95,0.44);EV_GEO.head=new THREE.SphereGeometry(0.3,12,8);EV_GEO.hat=new THREE.CylinderGeometry(0.34,0.36,0.22,12);
+ Object.values(EV_GEO).forEach(gm=>gm.userData.shared=true);return EV_GEO;
+}
+function evacBuildCrowd(){
+ const G=evacGeo(),cap=EVAC.avatars.length+96,C={cap,label:[]},white=new THREE.Color(0xffffff);
+ ['legL','legR','armL','armR','torso','head','hat'].forEach(k=>{
+  const geo=k.startsWith('leg')?G.leg:k.startsWith('arm')?G.arm:G[k];
+  const im=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:0xffffff}),k==='hat'?96:cap);   // per-vertex lighting: cheap for hundreds of people
+  im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.frustumCulled=false;
+  for(let i=0;i<im.count;i++)im.setColorAt(i,white);
+  C[k]=im;EVAC.scene.add(im);});
+ const sp=new THREE.InstancedMesh(new THREE.SphereGeometry(0.13,6,4),new THREE.MeshBasicMaterial({color:0xcdeeff,transparent:true,opacity:0.75,depthWrite:false}),360);
+ sp.instanceMatrix.setUsage(THREE.DynamicDrawUsage);sp.frustumCulled=false;sp.count=0;sp.userData.cap=360;C.spray=sp;EVAC.scene.add(sp);
+ EVAC.crowd=C;
+ EVAC.avatars.forEach((a,i)=>evacColorAvatar(i,a));
+ EVAC.resp.forEach((a,i)=>evacColorAvatar(EVAC.avatars.length+i,a));
+}
+function evacColorAvatar(i,a){
+ const C=EVAC.crowd;if(!C||i>=C.cap)return;const c=new THREE.Color();
+ C.legL.setColorAt(i,c.setHex(a.pants));C.legR.setColorAt(i,c);
+ C.armL.setColorAt(i,c.setHex(a.shirt));C.armR.setColorAt(i,c);C.torso.setColorAt(i,c);C.head.setColorAt(i,c.setHex(a.skin));
+ if(a.resp){const h=EVAC.resp.indexOf(a);if(h>=0&&h<96)C.hat.setColorAt(h,c.setHex(a.hat));C.hat.instanceColor.needsUpdate=true;}
+ ['legL','legR','armL','armR','torso','head'].forEach(k=>C[k].instanceColor.needsUpdate=true);
+}
+const EV_M={b:new THREE.Matrix4(),l:new THREE.Matrix4(),o:new THREE.Matrix4(),q:new THREE.Quaternion(),p:new THREE.Vector3(),
+ s:new THREE.Vector3(1.35,1.35,1.35),Y:new THREE.Vector3(0,1,0),zero:new THREE.Matrix4().makeScale(0,0,0)};
+function evacPart(im,i,x,y,ang){const M=EV_M;M.l.makeRotationX(ang);M.l.setPosition(x,y,0);M.o.multiplyMatrices(M.b,M.l);im.setMatrixAt(i,M.o);}
+function evacWhere(a,p){
+ let w;
+ if(a.follow){const q=evacFollowPos(a.follow,1.5,0);w={x:q.x,z:q.y,y:q.h,fl:q.f};}else w=evacWhere0(a,p);
+ if(a.blend>0&&a.bfrom&&a.bfrom.fl===w.fl){const k=a.blend*a.blend;w={x:w.x+(a.bfrom.x-w.x)*k,z:w.z+(a.bfrom.z-w.z)*k,y:w.y+(a.bfrom.y-w.y)*k,fl:w.fl};}
+ return w;
+}
+function evacWhere0(a,p){
+ // plan position of a walker: stairs pose, or along its current segment plus a sideways offset
+ if(a.onStair){const st=p.stairs.find(s=>s.id===a.onStair.id),q=evacStairPose(p,st,{onStair:{from:a.onStair.from,p:a.onStair.up?1-a.onStair.p:a.onStair.p}});
+  const pr=a.onStair.p,fade=Math.min(1,pr/0.15,(1-pr)/0.15);let x=q.x,z=q.z+a.lane*0.5*fade;
+  const P0=a.route&&a.route[a.seg-1],A0=a.route&&a.route[a.seg];
+  if(a.latS&&P0&&P0.f===A0.f){const ex=A0.x-P0.x,ey=A0.y-P0.y,el=Math.hypot(ex,ey)||1,k=1-Math.min(1,pr/0.15);x+=-ey/el*a.latS*k;z+=ex/el*a.latS*k;}
+  return{x,z,y:q.y,fl:a.onStair.from};}
+ const r=a.route,A=r[a.seg],Bp=r[a.seg+1]||A;
+ let x=A.x+(Bp.x-A.x)*a.u,y=A.y+(Bp.y-A.y)*a.u;
+ let dx=Bp.x-A.x,dy=Bp.y-A.y;
+ if((A.f!==Bp.f||dx*dx+dy*dy<1e-6)&&a.seg>0){const P=r[a.seg-1];if(P.f===A.f){dx=A.x-P.x;dy=A.y-P.y;}}
+ const l=Math.hypot(dx,dy);
+ if(l>1e-6&&a.lat){
+  // sideways offset: perpendicular to this segment, blended with the neighbouring segment's within 1.5 of a corner
+  // so the offset turns smoothly instead of jumping across the corner
+  let nx=-dy/l,ny=dx/l;const sl=Math.hypot(Bp.x-A.x,Bp.y-A.y),d0=a.u*sl,d1=(1-a.u)*sl,R=Math.min(1.5,sl/2);
+  const perp=(P,Q)=>{const ex=Q.x-P.x,ey=Q.y-P.y,el=Math.hypot(ex,ey);return el>1e-6&&P.f===Q.f?[-ey/el,ex/el]:null;};
+  const mix=(o,w)=>{if(!o)return;nx=nx*w+o[0]*(1-w);ny=ny*w+o[1]*(1-w);};
+  if(sl>1e-6&&A.f===Bp.f){
+   if(d0<=d1){if(d0<R&&a.seg>0)mix(perp(r[a.seg-1],A),0.5+0.5*d0/R);}
+   else if(d1<R&&r[a.seg+2])mix(perp(Bp,r[a.seg+2]),0.5+0.5*d1/R);
+  }
+  const nl=Math.hypot(nx,ny)||1;x+=nx/nl*a.lat;y+=ny/nl*a.lat;
+ }
+ return{x,z:y,y:p.heightAt?p.heightAt(x,y):A.f*EV_FH,fl:A.f};
+}
+function evacPoseAvatars(){
+ const C=EVAC.crowd;if(!C)return;
+ const p=EVAC.plan,view=EVAC.floorView,M=EV_M,N=EVAC.avatars.length,list=EVAC.avatars.concat(EVAC.resp),n=Math.min(list.length,C.cap);
+ // people standing still (waiting to react, or already at an assembly point) keep last frame's matrices until the view changes
+ if(C.viewKey!==view){C.viewKey=view;C.stamp=(C.stamp||0)+1;}const stamp=C.stamp;let skipped=0;
+ for(let i=0;i<n;i++){
+  if(i<N&&list[i].still===stamp){const q=list[i];if(q.safe||(EVAC.t<q.delay&&!q.moving)){skipped++;continue;}q.still=0;}   // re-check: a waiting person starts moving once their delay passes
+  const a=list[i],w=evacWhere(a,p),vis=(view==='all'||w.fl<=view)&&!(a.resp&&EVAC.t<a.delay);if(a.resp)a.lw=w;
+  const hat=a.resp?i-N:-1;
+  if(!vis){['legL','legR','armL','armR','torso','head'].forEach(k=>C[k].setMatrixAt(i,M.zero));if(hat>=0&&hat<96)C.hat.setMatrixAt(hat,M.zero);continue;}
+  const nx=w.x-p.L/2,nz=w.z-p.D/2;
+  if(a.posted&&a.face!=null)a.rot=a.face;
+  else if(a.px!=null){const dx=nx-a.px,dz=nz-a.pz;if(dx*dx+dz*dz>1e-4)a.rot=Math.atan2(dx,dz);}
+  a.px=nx;a.pz=nz;
+  M.q.setFromAxisAngle(M.Y,a.rot||0);M.p.set(nx,w.y+0.05,nz);M.b.compose(M.p,M.q,M.s);
+  const sw=a.moving?Math.sin(a.phase)*0.6:0;
+  let aL=-sw*0.8,aR=sw*0.8;
+  if(a.resp){if(a.task==='hose'){aL=aR=-1.35;}else if(a.task==='post'){aR=-2.5+Math.sin(a.phase*1.6)*0.35;aL=0;}
+   else if(a.task==='escort'){aR=-0.95;}else if(a.task==='out'){aL=aR=0;}}     // hose forward / waving people on / hand forward
+  evacPart(C.legL,i,-0.2,1.0,sw);evacPart(C.legR,i,0.2,1.0,-sw);evacPart(C.armL,i,-0.5,1.9,aL);evacPart(C.armR,i,0.5,1.9,aR);
+  evacPart(C.torso,i,0,1.48,0);evacPart(C.head,i,0,2.25,0);
+  if(i<N)a.still=(a.safe||(EVAC.t<a.delay&&!a.moving))?stamp:0;
+  if(hat>=0&&hat<96)evacPart(C.hat,hat,0,2.5,0);
+ }
+ ['legL','legR','armL','armR','torso','head'].forEach(k=>{C[k].count=n;C[k].instanceMatrix.needsUpdate=true;});
+ C.hat.count=Math.min(96,EVAC.resp.length);C.hat.instanceMatrix.needsUpdate=true;
+ if(C.spray){                                                  // water from each fire crew member at work
+  let s=0;const hz=p.hazard,fire=EVAC.inc&&EVAC.inc.type==='Fire',v=EV_M.p;
+  if(hz&&fire)for(const a of EVAC.resp){if(a.task!=='hose'||!a.lw||s>=C.spray.userData.cap-12)continue;
+   const w=a.lw,dx=hz.x-w.x,dz=hz.y-w.z,d=Math.max(0.1,Math.hypot(dx,dz)),reach=Math.min(9,d),ux=dx/d,uz=dz/d;
+   for(let j=0;j<12;j++){const q=((j/12)+EVAC.tick*0.9)%1,x=w.x+ux*(0.9+q*reach),z=w.z+uz*(0.9+q*reach),y=w.y+1.9+Math.sin(q*Math.PI)*1.6-q*1.2;
+    M.o.makeScale(0.6+q,0.6+q,0.6+q);M.o.setPosition(x-p.L/2,y,z-p.D/2);C.spray.setMatrixAt(s++,M.o);}}
+  C.spray.count=s;C.spray.instanceMatrix.needsUpdate=true;
+ }
+ // one name tag per crew, above its first member
+ C.label.forEach(({u,lb})=>{const a=EVAC.resp.find(r=>r.unit===u);if(!a){lb.visible=false;return;}
+  const w=evacWhere(a,p);lb.position.set(w.x-p.L/2,w.y+5,w.z-p.D/2);
+  lb.visible=(view==='all'||w.fl<=view)&&EVAC.t>=a.delay&&lb.position.distanceTo(EVAC.camera.position)>18;});   // no tag right in front of a first-person view
+}
+function evacApplyFloorView(){
+ if(EVAC.plan.aud)return evacAudApplyView();
+ const p=EVAC.plan,v=EVAC.floorView,all=v==='all';
+ EVAC.floorGroups.forEach((g,f)=>{g.visible=all||f<=v;
+  const ghost=all&&f>0;                                    // cutaway: upper floors see-through in the all-floors view
+  EVAC.floorMats[f].forEach(m=>{const op=ghost?0.16:1;if(m.opacity!==op||m.transparent!==ghost){m.transparent=ghost;m.opacity=op;m.depthWrite=!ghost;m.needsUpdate=true;}});});
+ EVAC.roomLabels.forEach(({f,lb})=>{lb.visible=!all&&f===v;});
+ EVAC.cam.ty=all?(p.floors-1)*EV_FH/2:v*EV_FH;
+ EVAC.cam.trad=all?Math.max(95,p.L*1.0+p.floors*EV_FH):Math.max(85,p.L*0.95);
+ EVAC.cam.tph=all?1.02:0.8;
+ evacPoseAvatars();evacKick();
+}
+function evacUpdateCamera(){
+ const c=EVAC.cam,k=0.12;
+ if(c.mode==='fixed')return evacFixedCamera();
+ c.th+=(c.tth-c.th)*k;c.ph+=(c.tph-c.ph)*k;c.rad+=(c.trad-c.rad)*k;c.y+=(c.ty-c.y)*k;
+ const cam=EVAC.camera;
+ cam.position.set(c.rad*Math.sin(c.ph)*Math.sin(c.th),c.y+c.rad*Math.cos(c.ph),c.rad*Math.sin(c.ph)*Math.cos(c.th));
+ cam.lookAt(0,c.y,0);
+ return Math.abs(c.tth-c.th)+Math.abs(c.tph-c.ph)+Math.abs(c.trad-c.rad)+Math.abs(c.ty-c.y)>0.01;
+}
+function evacRender(){if(EVAC.renderer&&EVAC.scene)EVAC.renderer.render(EVAC.scene,EVAC.camera);}
+// Adaptive resolution: if frames arrive slower than ~35 fps for half a second, render fewer pixels (down to 0.75×);
+// step back up when there is headroom. Gaps over 250 ms (tab hidden, idle) are ignored.
+function evacPerf(now){
+ const P=EVAC.perf||(EVAC.perf={last:0,n:0,sum:0,hold:0}),dt=P.last?now-P.last:0;P.last=now;
+ if(!dt||dt>250)return;P.n++;P.sum+=dt;if(P.n<30)return;
+ const avg=P.sum/P.n;P.n=0;P.sum=0;if(P.hold>0){P.hold--;return;}
+ if(avg>28&&EVAC.dpr>0.75){EVAC.dpr=Math.max(0.75,Math.round((EVAC.dpr-0.15)*100)/100);evacResize();P.hold=1;}
+ else if(avg<19&&EVAC.dpr<EVAC.dprMax){EVAC.dpr=Math.min(EVAC.dprMax,Math.round((EVAC.dpr+0.1)*100)/100);evacResize();P.hold=3;}
+}
+function evacKick(){            // when the simulation loop is not running, frames are drawn only while the camera moves
+ if(!EVAC.open||EVAC.raf||EVAC.kickRaf)return;
+ const f=now=>{EVAC.kickRaf=0;if(!EVAC.open||EVAC.raf)return;evacPerf(now);const moving=evacUpdateCamera();evacRender();if(moving)EVAC.kickRaf=requestAnimationFrame(f);else EVAC.perf&&(EVAC.perf.last=0);};
+ EVAC.kickRaf=requestAnimationFrame(f);
+}
+
+// ── PC Sagar Auditorium interior (Dr. D. Premachandra Sagar Auditorium & Centre for Performing Arts) ─────────────
+// Modelled from photos of the entrance and of the hall seen from the stage. One raked hall sunk below the foyer:
+// curved rows of red-orange seats in four blocks split by a central and two side aisles, walkways along both walls,
+// red step lights on the aisles, warm timber walls with acoustic panels, speakers and slanted light strips, a layered
+// curved ceiling with light bands, the control booth on the rear wall with a door either side, side exits by the
+// stage, a restrained stage (not shown in the photos), and the glass foyer, granite sign wall and canopy outside.
+// Plan units match the other interiors (1 unit ≈ 0.5 m); x across the hall, y from the stage wall to the entrance.
+const AUD={O:{x:50,y:-122},r0:142,rd:2.2,rows:18,rise:0.5,base:-9,xl:15,xr:85,seatX:31.3,yMin:17.5,yMax:60,
+ stageY:12,sx0:22,sx1:78,stageTop:-7.6,crossY:61.5,rearY:66,glassY:96,omega:0.12,ah:1.3,pitch:1.18,doorY:12.6,doorH:1.7};
+const audRow=i=>AUD.r0+i*AUD.rd;
+const audPt=(r,a)=>({x:AUD.O.x+r*Math.sin(a),y:AUD.O.y+r*Math.cos(a)});
+function audLevel(x,y){                     // floor height at a plan point: stepped rows, stage, ramps to the side exits
+ const A=AUD;
+ if(x<A.xl||x>A.xr){if(Math.abs(y-A.doorY)<A.doorH+0.2){const d=x<A.xl?x:100-x;return A.base*Math.max(0,Math.min(1,(d-6)/9));}return 0;}
+ if(y>=A.rearY||y<0)return 0;
+ if(y<A.stageY)return(x>A.sx0&&x<A.sx1)?A.stageTop:A.base;
+ const r=Math.hypot(x-A.O.x,y-A.O.y),k=Math.floor((r-(A.r0-A.rd/2))/A.rd);
+ return k<0?A.base:Math.min(0,A.base+(k+1)*A.rise);
+}
+function evacAudPlan(name,inc){
+ const A=AUD,rnd=evacRng(evacHash(name+'|'+(inc?inc.id+'|'+inc.type:'explore')));
+ const plan={name,type:'auditorium',T:EV_TYPES.auditorium,aud:true,L:100,D:104,cy:52,cw:8,floors:1,stairs:[],
+  floorsData:[{rooms:[]}],exits:[],hazard:null,routeCache:{},heightAt:audLevel,laneW:0.5,seats:[]};
+ // seats on curved rows facing the stage: four blocks between the wall walkways and the three radial aisles
+ const blocks=r=>{const h=A.ah/r,w=Math.asin(A.seatX/r);return[[-w,-A.omega-h],[-A.omega+h,-h],[h,A.omega-h],[A.omega+h,w]];};
+ for(let i=0;i<A.rows;i++){const rs=audRow(i)+0.3;
+  blocks(rs).forEach(([a0,a1],b)=>{const arc=(a1-a0)*rs,n=Math.floor(arc/A.pitch);if(n<1)return;
+   const st=a0+((arc-n*A.pitch)/2+A.pitch/2)/rs;
+   for(let s=0;s<n;s++){const a=st+s*A.pitch/rs,p=audPt(rs,a);if(p.y<A.yMin||p.y>A.yMax)continue;plan.seats.push({i,b,a,x:p.x,y:p.y});}});}
+ plan.exits=[{id:'West exit',x:3,y:A.doorY,ax:16.2,ay:A.doorY,wall:'w'},{id:'East exit',x:97,y:A.doorY,ax:83.8,ay:A.doorY,wall:'e'},
+  {id:'Main exit',x:50,y:101,ax:50,ay:93.5,wall:'s'}];
+ if(inc){
+  const spots=[{l:'Stage',x:50,y:6,r:12},{l:'Left seating',x:30,y:36,r:10},{l:'Right seating',x:70,y:48,r:10},
+   {l:'Control booth',x:50,y:63,r:8},{l:'Foyer',x:62,y:82,r:10}];
+  const s=spots[Math.floor(rnd()*spots.length)];
+  plan.hazard={floor:0,x:s.x,y:s.y,r:s.r,room:null,label:s.l};
+  plan.exits.map(e=>({e,d:Math.hypot(e.ax-s.x,e.ay-s.y)})).sort((a,b)=>a.d-b.d)[0].e.blocked=true;
+ }
+ plan.entrance=plan.exits.find(e=>e.wall==='s'&&!e.blocked)||plan.exits.find(e=>!e.blocked);
+ evacAudGraph(plan);
+ return plan;
+}
+function evacAudGraph(plan){
+ const A=AUD,nodes=[],adj=[],key={},hz=plan.hazard;
+ const add=(id,x,y,extra={})=>{if(key[id]!==undefined)return key[id];key[id]=nodes.length;nodes.push({id,f:0,x,y,...extra});adj.push([]);return key[id];};
+ const segNear=(a,b)=>{if(!hz)return false;const dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((hz.x-a.x)*dx+(hz.y-a.y)*dy)/l2));
+  return Math.hypot(a.x+dx*t-hz.x,a.y+dy*t-hz.y)<hz.r;};
+ const link=(i,j)=>{const a=nodes[i],b=nodes[j];let c=Math.hypot(a.x-b.x,a.y-b.y);if(segNear(a,b))c+=400;adj[i].push([j,c]);adj[j].push([i,c]);};
+ const aisle=[{wx:17},{a:-A.omega},{a:0},{a:A.omega},{wx:83}];
+ const at=(k,r)=>{const s=aisle[k];return s.wx!=null?{x:s.wx,y:A.O.y+Math.sqrt(r*r-(s.wx-A.O.x)**2)}:audPt(r,s.a);};
+ const top=k=>{const s=aisle[k];if(s.wx!=null)return{x:s.wx,y:A.crossY};return audPt((A.crossY-A.O.y)/Math.cos(s.a),s.a);};
+ plan.aisleAt=at;plan.aisles=aisle;
+ const bottoms=[],tops=[];
+ aisle.forEach((s,k)=>{const b=at(k,139.4);let prev=add(`ab${k}`,b.x,b.y,{corr:true});bottoms.push(prev);
+  for(let i=0;i<A.rows;i++){const p=at(k,audRow(i)-0.75),n=add(`a${k}_${i}`,p.x,p.y,{corr:true});link(prev,n);prev=n;}
+  const t=top(k),tn=add(`at${k}`,t.x,t.y,{corr:true});link(prev,tn);tops.push(tn);});
+ // front walkway between the stage and the first row, with a side exit door at each end
+ const swL=add('swL',16.2,A.doorY,{corr:true}),swR=add('swR',83.8,A.doorY,{corr:true});
+ [swL,...bottoms,swR].reduce((a,b)=>{link(a,b);return b;});
+ // rear cross-aisle, the doors either side of the control booth, the foyer and the glass entrance
+ const cxL=add('cxL',36,A.crossY,{corr:true}),cxR=add('cxR',64,A.crossY,{corr:true});
+ [...tops,cxL,cxR].sort((a,b)=>nodes[a].x-nodes[b].x).reduce((a,b)=>{link(a,b);return b;});
+ const rdL=add('rdL',36,A.rearY,{gate:'Rear door (left)'}),rdR=add('rdR',64,A.rearY,{gate:'Rear door (right)'});
+ const fL=add('fL',36,70,{corr:true}),fR=add('fR',64,70,{corr:true}),fC=add('fC',50,82,{corr:true});
+ link(cxL,rdL);link(rdL,fL);link(cxR,rdR);link(rdR,fR);link(fL,fC);link(fR,fC);link(fL,fR);
+ plan.foyer=fC;plan.posts={doors:[rdL,rdR,swL,swR]};
+ const sink=add('safe',0,0);nodes[sink].f=-1;
+ plan.exits.forEach(e=>{const n=add(`x_${e.id}`,e.x,e.y,{exit:e.id});e.node=n;
+  let inner=e.wall==='w'?swL:e.wall==='e'?swR:null;
+  if(inner==null){inner=add('mainIn',e.ax,e.ay,{corr:true});link(fC,inner);}
+  link(inner,n);if(!e.blocked)adj[n].push([sink,0]);});
+ plan.nodes=nodes;plan.adj=adj;plan.sink=sink;plan.key=key;
+ evacSolve(plan);
+}
+function evacAudStarts(plan,N,rnd){
+ // people sit in randomly chosen seats, walk along their row to the aisle with the shorter way out;
+ // anyone beyond the seat count is standing in the foyer
+ const A=AUD,seats=plan.seats.slice(),out=[];
+ for(let i=seats.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[seats[i],seats[j]]=[seats[j],seats[i]];}
+ const take=Math.min(N,seats.length);
+ for(let s=0;s<take;s++){const st=seats[s],rl=audRow(st.i)-0.75;
+  const best=[st.b,st.b+1].map(k=>{const p=plan.aisleAt(k,rl),ak=Math.asin((p.x-A.O.x)/rl),node=plan.key[`a${k}_${st.i}`];
+   return{ak,node,cost:Math.abs(ak-st.a)*rl+plan.dist[node]};}).sort((a,b)=>a.cost-b.cost)[0];
+  const pre=[],steps=Math.max(1,Math.ceil(Math.abs(best.ak-st.a)*rl/3));
+  for(let j=0;j<steps;j++){const a=st.a+(best.ak-st.a)*j/steps;pre.push({f:0,...audPt(rl,a)});}
+  out.push({x:st.x,y:st.y,pre,node:best.node});}
+ for(let s=take;s<N;s++)out.push({x:24+rnd()*52,y:69+rnd()*22,pre:[],node:plan.foyer});
+ return out;
+}
+function evacAudPost(p,kind,k,u,n){
+ const hz=p.hazard,N=p.nodes,off=(k-(n-1)/2)*1.4;
+ const pick=f=>{let best=-1,bd=Infinity;N.forEach((o,i)=>{if(!o.corr)return;const s=f(o);if(s<bd){bd=s;best=i;}});return best;};
+ let target,end;
+ if(kind==='sec'){target=p.posts.doors[(k+u.idx*n)%p.posts.doors.length];const o=N[target];
+  end=o.y>=AUD.rearY-0.1?{f:0,x:o.x+off*0.6,y:o.y-1.8}:{f:0,x:o.x+(o.x<50?1.8:-1.8),y:o.y+off*0.6};
+  return{target,end,face:Math.atan2(50-end.x,40-end.y)};}
+ target=kind==='fire'?pick(o=>Math.hypot(o.x-hz.x,o.y-hz.y)):pick(o=>{const d=Math.hypot(o.x-hz.x,o.y-hz.y);return d>=hz.r*0.9?d:d+1000;});
+ const o=N[target];end={f:0,x:o.x+off,y:o.y};
+ return{target,end,face:Math.atan2(hz.x-end.x,hz.y-end.y)};
+}
+// band between two radii around the seating centre, clipped to the hall walls: a top surface and a front riser
+function audBand(r0,r1,lvl,prev,yClamp,M=72,width=35.4){
+ const A=AUD,ring=r=>{const am=Math.asin(Math.min(1,width/r)),out=[];for(let j=0;j<=M;j++){const a=-am+2*am*j/M,p=audPt(r,a);out.push([p.x-50,Math.max(-0.5,Math.min(p.y,yClamp))-52]);}return out;};
+ const inner=ring(r0),outer=ring(r1),mk=(rows)=>{const pos=[],idx=[];rows.forEach(([pts,y])=>pts.forEach(([x,z])=>pos.push(x,y,z)));
+  for(let j=0;j<M;j++){const a=j,b=j+1,c=M+1+j,d=c+1;idx.push(a,c,b,b,c,d);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;};
+ return{top:mk([[inner,lvl],[outer,lvl]]),riser:lvl>prev+1e-3?mk([[inner,prev],[inner,lvl]]):null};
+}
+function evacAudEnv(){                     // small pre-filtered room of warm and cool light panels, for reflections
+ if(EVAC.audEnvTex)return EVAC.audEnvTex;
+ const s=new THREE.Scene(),geos=[],mats=[];
+ const bx=(w,h,d,x,y,z,c,side)=>{const g=new THREE.BoxGeometry(w,h,d),m=new THREE.MeshBasicMaterial({color:c,side:side||THREE.FrontSide});geos.push(g);mats.push(m);const o=new THREE.Mesh(g,m);o.position.set(x,y,z);s.add(o);};
+ bx(40,20,40,0,0,0,0x23170f,THREE.BackSide);
+ bx(30,.2,3,0,9.6,-6,0xfff1d6);bx(30,.2,3,0,9.6,6,0xfff1d6);bx(.2,9,2,-19.6,3,0,0xffb35c);bx(.2,9,2,19.6,3,0,0xffb35c);
+ bx(14,5,.2,0,3,19.6,0x9fe6ff);bx(22,4,.2,0,1,-19.6,0x6b4a2e);
+ const pm=new THREE.PMREMGenerator(EVAC.renderer);EVAC.audEnvTex=pm.fromScene(s,0.04).texture;pm.dispose();
+ geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());
+ return EVAC.audEnvTex;
+}
+function evacToneMap(on){
+ const r=EVAC.renderer,tm=on?THREE.ACESFilmicToneMapping:THREE.NoToneMapping,enc=on?THREE.sRGBEncoding:THREE.LinearEncoding;
+ r.toneMapping=tm;r.toneMappingExposure=on?0.92:1;r.outputEncoding=enc;
+}
+function evacBuildAudScene(){
+ const p=EVAC.plan,A=AUD,S=new THREE.Scene();EVAC.scene=S;evacToneMap(true);
+ const W=x=>x-p.L/2,Z=y=>y-p.D/2,lv=p.heightAt,PI=Math.PI;
+ S.background=new THREE.Color(0x0a0f1c);S.environment=evacAudEnv();
+ const G={root:new THREE.Group(),upper:new THREE.Group(),ceil:new THREE.Group(),roof:new THREE.Group()};
+ Object.values(G).forEach(g=>S.add(g));EVAC.audGroups=G;EVAC.floorGroups=[G.root];EVAC.floorMats=[[]];EVAC.roomLabels=[];
+ const tex=(c,rx=1,ry=1)=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t;};
+ const cv=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);return c;};
+ const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:0.8,metalness:0.02,...o});
+ const glow=c=>new THREE.MeshBasicMaterial({color:c});
+ const box=(g,w,h,d,x,y,z,m,ry=0)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.01,w),Math.max(.01,h),Math.max(.01,d)),m);b.position.set(x,y,z);b.rotation.y=ry;g.add(b);return b;};
+ const pbox=(g,x0,x1,y0,y1,a,b,m)=>box(g,x1-x0,b-a,y1-y0,W((x0+x1)/2),(a+b)/2,Z((y0+y1)/2),m);
+ const inst=(g,geo,m,list)=>{if(!list.length)return null;const im=new THREE.InstancedMesh(geo,m,list.length),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),s=new THREE.Vector3(),col=new THREE.Color();
+  list.forEach((o,i)=>{m4.compose(v.set(o.x,o.y,o.z),q.setFromEuler(e.set(o.rx||0,o.ry||0,o.rz||0)),s.set(o.sx||1,o.sy||1,o.sz||1));im.setMatrixAt(i,m4);if(o.c!=null)im.setColorAt(i,col.setHex(o.c));});
+  im.instanceMatrix.needsUpdate=true;g.add(im);return im;};
+ const unit=new THREE.BoxGeometry(1,1,1);
+ // ── materials (canvas textures, kept small; detail comes from geometry and lighting)
+ const woodC=cv(256,256,(g,w,h)=>{g.fillStyle='#7a4a22';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=16){const v=Math.random()*30;g.fillStyle=`rgba(${150+v},${95+v},${45+v/2},0.55)`;g.fillRect(x,0,13,h);g.fillStyle='rgba(30,15,5,0.55)';g.fillRect(x+13,0,3,h);}
+  for(let i=0;i<500;i++){g.fillStyle='rgba(60,30,10,0.15)';g.fillRect(Math.random()*w,Math.random()*h,1,8+Math.random()*20);}});
+ const plankC=cv(256,256,(g,w,h)=>{for(let y=0;y<h;y+=32)for(let x=-(y/32%2)*64;x<w;x+=128){const v=Math.random()*25;g.fillStyle=`rgb(${92+v},${58+v*0.6},${30+v*0.3})`;g.fillRect(x,y,127,31);g.fillStyle='rgba(20,10,4,0.6)';g.fillRect(x,y+31,128,1);g.fillRect(x+127,y,1,32);}});
+ const carpetC=cv(128,128,(g,w,h)=>{g.fillStyle='#3a1d18';g.fillRect(0,0,w,h);for(let i=0;i<3000;i++){const v=Math.random()*40;g.fillStyle=`rgba(${60+v},${25+v/3},${20+v/4},0.5)`;g.fillRect(Math.random()*w,Math.random()*h,1,1);}});
+ const tileC=cv(256,256,(g,w,h)=>{for(let y=0;y<h;y+=64)for(let x=0;x<w;x+=64){const v=Math.random()*14;g.fillStyle=`rgb(${214+v},${206+v},${192+v})`;g.fillRect(x,y,63,63);
+  for(let i=0;i<4;i++){g.strokeStyle='rgba(150,140,125,0.25)';g.beginPath();g.moveTo(x+Math.random()*64,y);g.bezierCurveTo(x+Math.random()*64,y+20,x+Math.random()*64,y+44,x+Math.random()*64,y+63);g.stroke();}}});
+ const M={carpet:mat(0xffffff,{map:tex(carpetC,0.25,0.25),roughness:0.97}),riser:mat(0x2b1a10,{roughness:0.6}),walk:mat(0x2e1914,{roughness:0.95}),
+  wood:mat(0xffffff,{map:tex(woodC,0.22,0.22),roughness:0.5,envMapIntensity:0.6}),woodDark:mat(0x5d3a1c,{roughness:0.45,envMapIntensity:0.5}),
+  plaster:mat(0xece8e0,{roughness:0.9,side:THREE.DoubleSide}),stage:mat(0xffffff,{map:tex(plankC,0.12,0.25),roughness:0.22,metalness:0.05,envMapIntensity:1.1}),
+  curtain:mat(0x5e0b16,{roughness:0.92}),black:mat(0x121214,{roughness:0.55,metalness:0.2}),seat:mat(0xffffff,{roughness:0.88}),frame:mat(0x1d1d20,{roughness:0.45,metalness:0.4}),
+  glass:mat(0x9fd3dc,{metalness:0.9,roughness:0.05,transparent:true,opacity:0.26,envMapIntensity:1.6,side:THREE.DoubleSide}),
+  fin:mat(0xc6f0f4,{metalness:0.6,roughness:0.08,transparent:true,opacity:0.25}),steel:mat(0xd4dae0,{metalness:0.9,roughness:0.25}),
+  granite:mat(0xffffff,{map:tex(audGraniteCanvas(256,512,{tiles:[128,86]}),0.22,0.12),roughness:0.18,metalness:0.3,envMapIntensity:1.3}),
+  foyer:mat(0xffffff,{map:tex(tileC,0.18,0.18),roughness:0.16,metalness:0.05,envMapIntensity:1.0}),white:mat(0xf1f2f3,{roughness:0.45}),
+  pave:mat(0x8f8a84,{map:tex(audPavingCanvas(),0.12,0.12),roughness:0.92,side:THREE.DoubleSide}),concrete:mat(0x8a8d90,{roughness:0.9}),
+  pot:mat(0x9a3412,{roughness:0.8}),plant:mat(0x2f7d32,{roughness:0.75}),grass:mat(0x4d7c2a,{roughness:0.95}),red:mat(0xc81e1e,{roughness:0.4,metalness:0.3}),
+  led:glow(0xff2414),warm:glow(0xffcf7a),band:glow(0xfff4dc),cyan:glow(0x8fe3ff),green:glow(0x22c55e),blocked:glow(0xef4444),down:glow(0xfff8e8)};
+ // ── outside ground (cobbled forecourt) with the building's footprint and the two exit ramps cut out of it
+ const sh=new THREE.Shape();[[-45,-25],[145,-25],[145,150],[-45,150]].forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));
+ const hole=new THREE.Path(),dY0=A.doorY-A.doorH-0.2,dY1=A.doorY+A.doorH+0.2;
+ [[15,0],[85,0],[85,dY0],[94,dY0],[94,dY1],[85,dY1],[85,96],[15,96],[15,dY1],[6,dY1],[6,dY0],[15,dY0]].forEach(([x,y],i)=>i?hole.lineTo(x,y):hole.moveTo(x,y));
+ sh.holes.push(hole);const gg=new THREE.ShapeGeometry(sh);gg.rotateX(PI/2);gg.translate(-50,-0.02,-52);G.root.add(new THREE.Mesh(gg,M.pave));
+ // exit ramps: steps rising from the hall floor to the forecourt, with retaining walls
+ [[15,-1],[85,1]].forEach(([x0,s])=>{for(let k=0;k<12;k++){const a=x0+s*k*0.75,b=a+s*0.75,top=A.base+(k+1)*0.75;pbox(G.root,Math.min(a,b),Math.max(a,b),dY0,dY1,A.base-0.2,top,M.concrete);}
+  [dY0-0.3,dY1].forEach(y=>pbox(G.root,Math.min(x0,x0+s*9),Math.max(x0,x0+s*9),y,y+0.3,A.base,0.9,M.concrete));});
+ // ── hall floor: walkway in front of the stage and stepped curved terraces for the rows
+ pbox(G.root,A.xl,A.xr,0,26,A.base-0.4,A.base,M.walk);
+ for(let i=0;i<=A.rows;i++){const r0=audRow(i)-A.rd/2,r1=i<A.rows?audRow(i)+A.rd/2:200,l=Math.min(0,A.base+(i+1)*A.rise),pl=i?Math.min(0,A.base+i*A.rise):A.base;
+  const b=audBand(r0,r1,l,pl,A.rearY);G.root.add(new THREE.Mesh(b.top,M.carpet));if(b.riser)G.root.add(new THREE.Mesh(b.riser,M.riser));}
+ // ── seats: instanced frames (pedestal, arms) and upholstery (cushion, back), each turned to face the stage
+ const frames=[],uph=[],B4=new THREE.Matrix4(),L4=new THREE.Matrix4(),T4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sc=new THREE.Vector3(),eu=new THREE.Euler();
+ const fm=new THREE.InstancedMesh(unit,M.frame,p.seats.length*5),um=new THREE.InstancedMesh(unit,M.seat,p.seats.length*2),col=new THREE.Color();
+ let fi=0,ui=0;
+ const part=(im,i,x,y,z,w,h,d,tilt=0)=>{T4.compose(v.set(x,y,z),q.setFromEuler(eu.set(tilt,0,0)),sc.set(w,h,d));L4.multiplyMatrices(B4,T4);im.setMatrixAt(i,L4);};
+ p.seats.forEach(st=>{const yaw=Math.atan2(A.O.x-st.x,A.O.y-st.y);B4.compose(v.set(W(st.x),lv(st.x,st.y),Z(st.y)),q.setFromEuler(eu.set(0,yaw,0)),sc.set(1,1,1));
+  part(fm,fi++,0,0.24,-0.05,0.86,0.48,0.5);part(fm,fi++,-0.5,0.8,0.02,0.1,0.1,0.78);part(fm,fi++,0.5,0.8,0.02,0.1,0.1,0.78);
+  part(fm,fi++,-0.5,0.4,0.25,0.08,0.75,0.1);part(fm,fi++,0.5,0.4,0.25,0.08,0.75,0.1);
+  const k=0.94+Math.random()*0.1;col.setRGB(0.66*k,0.11*k,0.03*k);
+  part(um,ui,0,0.58,0.06,0.9,0.2,0.8);um.setColorAt(ui++,col);part(um,ui,0,1.18,-0.4,0.92,1.15,0.18,-0.14);um.setColorAt(ui++,col);});
+ [fm,um].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;G.root.add(m);});
+ // red step lights on every aisle and wall walkway: a strip on each nosing and two lamps on each riser
+ const leds=[];
+ p.aisles.forEach((s,k)=>{for(let i=0;i<A.rows;i++){const r=audRow(i)-A.rd/2,pt=p.aisleAt(k,r),a=Math.asin((pt.x-A.O.x)/r),l=Math.min(0,A.base+(i+1)*A.rise);
+  const tx=Math.cos(a),ty=-Math.sin(a),nx=Math.sin(a),ny=Math.cos(a);
+  leds.push({x:W(pt.x-nx*0.06),y:l+0.02,z:Z(pt.y-ny*0.06),ry:a,sx:2.0,sy:0.05,sz:0.08});
+  [-0.7,0.7].forEach(o=>leds.push({x:W(pt.x+tx*o-nx*0.04),y:l-0.22,z:Z(pt.y+ty*o-ny*0.04),ry:a,sx:0.28,sy:0.1,sz:0.04}));}});
+ inst(G.root,unit,M.led,leds);
+ // ── stage (restrained: not shown in the photos): polished timber platform, proscenium, curtain, footlights
+ pbox(G.root,A.sx0,A.sx1,0,A.stageY,A.base,A.stageTop-0.06,M.woodDark);pbox(G.root,A.sx0,A.sx1,0,A.stageY,A.stageTop-0.06,A.stageTop,M.stage);
+ inst(G.root,unit,M.warm,Array.from({length:22},(_,i)=>({x:W(A.sx0+1.3+i*2.54),y:A.stageTop-0.35,z:Z(A.stageY)+0.03,sx:0.5,sy:0.12,sz:0.04})));
+ const cg=new THREE.PlaneGeometry(A.sx1-A.sx0,12.5,120,1),cp=cg.attributes.position;for(let i=0;i<cp.count;i++)cp.setZ(i,Math.sin(cp.getX(i)*2.1)*0.28);cg.computeVertexNormals();
+ const curtain=new THREE.Mesh(cg,M.curtain);curtain.position.set(W(50),A.stageTop+6.25,Z(0.8));G.upper.add(curtain);
+ pbox(G.upper,A.sx0-0.5,A.sx1+0.5,0.4,1.4,A.stageTop+12.5,A.stageTop+14.5,M.curtain);
+ pbox(G.root,A.xl,A.sx0,0,1.2,A.base,1,M.wood);pbox(G.root,A.sx1,A.xr,0,1.2,A.base,1,M.wood);
+ pbox(G.upper,A.xl,A.sx0,0,1.2,1,14.5,M.wood);pbox(G.upper,A.sx1,A.xr,0,1.2,1,14.5,M.wood);
+ pbox(G.root,30,31.4,3,4.2,A.stageTop,A.stageTop+2.4,M.woodDark);                          // lectern
+ // ── walls: timber-lined side walls (lower part always shown; upper part hidden in the cutaway), rear wall and booth
+ const cut=0.6,dA=A.doorY-A.doorH,dB=A.doorY+A.doorH,doorTop=A.base+4.6;
+ [[A.xl-0.5,A.xl],[A.xr,A.xr+0.5]].forEach(([x0,x1])=>{
+  pbox(G.root,x0,x1,0,dA,A.base,cut,M.wood);pbox(G.root,x0,x1,dB,A.rearY,A.base,cut,M.wood);pbox(G.root,x0,x1,dA,dB,doorTop,cut,M.wood);
+  pbox(G.upper,x0,x1,0,A.rearY,cut,14.5,M.wood);});
+ pbox(G.root,A.xl-0.5,A.xr+0.5,-0.5,0,A.base,cut,M.woodDark);pbox(G.upper,A.xl-0.5,A.xr+0.5,-0.5,0,cut,15,M.woodDark);
+ const rd=[[34.3,37.7],[62.3,65.7]];
+ [[A.xl,34.3],[37.7,62.3],[65.7,A.xr]].forEach(([a,b])=>{pbox(G.root,a,b,A.rearY,A.rearY+0.5,0,1.2,M.wood);pbox(G.upper,a,b,A.rearY,A.rearY+0.5,1.2,11,M.wood);});
+ rd.forEach(([a,b])=>{pbox(G.upper,a,b,A.rearY,A.rearY+0.5,4.4,11,M.wood);
+  pbox(G.root,a-0.25,a,A.rearY-0.1,A.rearY+0.6,0,4.6,M.woodDark);pbox(G.root,b,b+0.25,A.rearY-0.1,A.rearY+0.6,0,4.6,M.woodDark);
+  pbox(G.upper,(a+b)/2-0.8,(a+b)/2+0.8,A.rearY-0.2,A.rearY-0.1,4.9,5.4,M.green);});
+ // control booth projecting from the rear wall: timber box, lit window, clock above
+ pbox(G.root,44,56,A.rearY-2.8,A.rearY,0,6.2,M.wood);pbox(G.root,45.5,54.5,A.rearY-2.85,A.rearY-2.8,2.3,4.3,M.cyan);
+ pbox(G.root,45.3,54.7,A.rearY-2.95,A.rearY-2.8,2.1,2.3,M.woodDark);
+ const clock=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.08,32),M.white);clock.rotation.x=PI/2;clock.position.set(W(50),7.4,Z(A.rearY-2.85));G.root.add(clock);
+ pbox(G.upper,43.5,56.5,A.rearY-3,A.rearY,6.2,11,M.wood);
+ // side wall detail: raised acoustic panels, a row of small speakers, slanted warm light strips, exit signs
+ const panels=[],spk=[],strips=[];
+ [[A.xl+0.02,1],[A.xr-0.02,-1]].forEach(([x,s])=>{
+  for(let y=4;y<62;y+=5.2){const f=lv(x+s*1.5,y);
+   [[f+2.6,f+5.1],[f+6.6,14]].forEach(([a,b],t)=>{if(b-a<1)return;panels.push({x:W(x+s*0.12),y:(a+b)/2,z:Z(y+2.3),sx:0.24,sy:b-a,sz:4.6,c:(t+Math.round(y))%2?0x8a5528:0x6e421d});});
+   spk.push({x:W(x+s*0.35),y:f+5.85,z:Z(y+2.3),sx:0.6,sy:0.9,sz:0.7});}
+  [16,34,52].forEach(y=>{const f=lv(x+s*1.5,y);strips.push({x:W(x+s*0.2),y:f+7.4,z:Z(y),rx:s*0.5,sx:0.12,sy:6.5,sz:0.16});});});
+ inst(G.upper,unit,mat(0xffffff,{roughness:0.5,envMapIntensity:0.5}),panels);inst(G.upper,unit,M.black,spk);inst(G.upper,unit,M.warm,strips);
+ [[A.xl+0.3],[A.xr-0.3]].forEach(([x])=>{pbox(G.upper,x-0.2,x+0.2,A.doorY-0.8,A.doorY+0.8,doorTop+0.35,doorTop+0.85,M.green);
+  const ex=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,1.1,14),M.red);ex.position.set(W(x+(x<50?0.4:-0.4)),A.base+0.85,Z(A.doorY+3.2));G.root.add(ex);});
+ // ── layered curved ceiling with light bands in the steps, downlights, hanging line-array speakers, lighting truss
+ const tiers=[[100,150,14.2],[150,160,13.4],[160,170,12.7],[170,181,12.0],[181,200,11.2]];
+ const downs=[];
+ tiers.forEach(([r0,r1,h],t)=>{const b=audBand(r0,r1,h,h,A.rearY,64,36);G.ceil.add(new THREE.Mesh(b.top,M.plaster));
+  if(t){const prev=tiers[t-1][2],rb=audBand(r0,r0,prev,h,A.rearY,64,36);G.ceil.add(new THREE.Mesh(rb.riser,M.plaster));
+   const lb=audBand(r0-0.18,r0,h-0.04,h-0.04,A.rearY,64,36);G.ceil.add(new THREE.Mesh(lb.top,M.band));}
+  for(let r=r0+3;r<r1;r+=4.5){const am=Math.asin(Math.min(1,33/r));for(let a=-am;a<=am;a+=5/r){const pt=audPt(r,a);if(pt.y>A.rearY-1||pt.y<1)continue;
+   downs.push({x:W(pt.x),y:h-0.05,z:Z(pt.y),sx:0.45,sy:0.06,sz:0.45});}}});
+ G.ceil.children.forEach(m=>{if(m.material===M.band||m.material===M.plaster)m.material.side=THREE.DoubleSide;});
+ inst(G.ceil,unit,M.down,downs);
+ [[32],[68]].forEach(([x])=>pbox(G.ceil,x-1,x+1,13.5,15,7.2,11.6,M.black));
+ pbox(G.ceil,A.sx0,A.sx1,9.6,10,12.2,12.5,M.black);
+ inst(G.ceil,new THREE.CylinderGeometry(0.35,0.28,0.9,12),M.black,Array.from({length:8},(_,i)=>({x:W(26+i*6.9),y:11.6,z:Z(9.8),rx:0.6})));
+ inst(G.ceil,unit,M.warm,[{x:W(A.xl+0.35),y:10.9,z:Z(33),sx:0.1,sy:0.12,sz:66},{x:W(A.xr-0.35),y:10.9,z:Z(33),sx:0.1,sy:0.12,sz:66}]);
+ // ── foyer: polished stone floor, white columns, counter, mezzanine with glass balustrade, stair, ring chandeliers
+ pbox(G.root,A.xl,A.xr,A.rearY+0.5,A.glassY,-0.3,0.01,M.foyer);
+ for(let x=24;x<=80;x+=10){const c=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,10.4,20),M.white);c.position.set(W(x),5.2,Z(A.glassY-2.2));G.root.add(c);}
+ pbox(G.root,20,30,70,71.6,0,1.9,M.woodDark);pbox(G.root,19.8,30.2,69.8,71.8,1.9,2.05,M.granite);
+ pbox(G.roof,A.xl,A.xr,A.rearY+0.5,80,5.0,5.4,M.white);pbox(G.roof,A.xl+2,A.xr-14,79.95,80.05,5.4,6.5,M.glass);pbox(G.roof,A.xl+2,A.xr-14,79.9,80.1,6.45,6.6,M.steel);
+ for(let s=0;s<10;s++)pbox(G.root,72.5+s*1.0,73.5+s*1.0,80.5,83,s*0.5,(s+1)*0.5,M.white);
+ [[40,86],[60,86]].forEach(([x,y])=>{const t=new THREE.Mesh(new THREE.TorusGeometry(3,0.09,8,48),M.warm);t.rotation.x=PI/2;t.position.set(W(x),9.2,Z(y));G.roof.add(t);
+  const t2=t.clone();t2.scale.setScalar(0.6);t2.position.y=8.6;G.roof.add(t2);});
+ pbox(G.root,A.xl-0.5,A.xl,A.rearY,A.glassY,0,10.6,M.granite);pbox(G.root,A.xr,A.xr+0.5,A.rearY,A.glassY,0,1.2,M.white);pbox(G.upper,A.xr,A.xr+0.5,A.rearY,A.glassY,1.2,10.6,M.white);
+ pbox(G.roof,A.xl-0.5,A.xr+0.5,A.rearY,A.glassY,10.6,11.1,M.white);
+ // ── the entrance front: black granite bay on the left, frameless spider-glass wall with fins, doors at the centre
+ pbox(G.root,A.xl,23,A.glassY-0.4,A.glassY,0,10.6,M.granite);
+ const gx0=23,gx1=A.xr,pw=(gx1-gx0)/18,panes=[],fits=[],fins=[];
+ for(let i=0;i<18;i++){const x=gx0+(i+0.5)*pw;if(x>46&&x<54)continue;for(let t=0;t<2;t++)panes.push({x:W(x),y:2.65+t*5.3,z:Z(A.glassY),sx:pw-0.06,sy:5.24,sz:0.05});}
+ for(let i=0;i<=18;i++){const x=gx0+i*pw;fins.push({x:W(x),y:5.3,z:Z(A.glassY-0.45),sx:0.05,sy:10.6,sz:0.8});
+  [0.15,5.3,10.45].forEach(y=>{[1,-1].forEach(s=>fits.push({x:W(x),y,z:Z(A.glassY)+0.06,rz:s*PI/4,sx:0.7,sy:0.06,sz:0.06}));});}
+ inst(G.root,unit,M.glass,panes);inst(G.root,unit,M.fin,fins);inst(G.root,unit,M.steel,fits);
+ [[47.2],[52.8]].forEach(([x])=>pbox(G.root,x-0.06,x+0.06,A.glassY-0.1,A.glassY+0.1,0,4.2,M.black));pbox(G.root,47.1,52.9,A.glassY-0.1,A.glassY+0.1,4.2,4.4,M.black);
+ [[44.8,47.2],[52.8,55.2]].forEach(([a,b])=>pbox(G.root,a,b,A.glassY+0.12,A.glassY+0.18,0.05,4.15,M.glass));   // door leaves slid open
+ // planter ledge with water channel and potted flowering plants along the glass
+ pbox(G.root,23,46,A.glassY+0.2,A.glassY+1.3,0,0.8,M.granite);pbox(G.root,54,A.xr,A.glassY+0.2,A.glassY+1.3,0,0.8,M.granite);
+ pbox(G.root,23.2,45.8,A.glassY+0.6,A.glassY+0.9,0.8,0.82,M.black);pbox(G.root,54.2,84.8,A.glassY+0.6,A.glassY+0.9,0.8,0.82,M.black);
+ const pots=[],leaves=[],flowers=[],fcs=[0xf472b6,0xef4444,0xfde047,0xffffff];
+ for(let x=24;x<85;x+=1.5){if(x>45.5&&x<54.5)continue;const y=A.glassY+0.75;pots.push({x:W(x),y:1.05,z:Z(y),sx:0.6,sy:0.5,sz:0.6});leaves.push({x:W(x),y:1.55,z:Z(y),sx:0.8,sy:0.7,sz:0.8});
+  for(let j=0;j<3;j++)flowers.push({x:W(x+Math.cos(j*2.1+x)*0.28),y:1.85,z:Z(y+Math.sin(j*2.1+x)*0.28),sx:0.16,sy:0.16,sz:0.16,c:fcs[(Math.round(x)+j)%4]});}
+ inst(G.root,new THREE.CylinderGeometry(0.5,0.36,1,10),M.pot,pots);inst(G.root,new THREE.DodecahedronGeometry(0.5,1),M.plant,leaves);
+ inst(G.root,new THREE.SphereGeometry(0.5,8,6),mat(0xffffff,{roughness:0.6}),flowers);
+ // the granite sign wall in front of the black bay, with the emblem and raised steel lettering
+ const PW=8.4,PH=13.8,SD=2.2,ss=new THREE.Shape();ss.moveTo(0,0);ss.lineTo(PW,0);ss.lineTo(PW+0.9,PH-1.6);ss.lineTo(0,PH);ss.lineTo(0,0);
+ const slabT=tex(audGraniteCanvas(256,512,{tiles:[128,72],streaks:14}),1/PW,1/PH);
+ const slab=new THREE.Mesh(new THREE.ExtrudeGeometry(ss,{depth:SD,bevelEnabled:false}),[mat(0xffffff,{map:slabT,roughness:0.16,metalness:0.3,envMapIntensity:1.4}),mat(0x111415,{roughness:0.25,metalness:0.3})]);
+ slab.position.set(W(13.5),0,Z(A.glassY+0.6));G.root.add(slab);
+ const sTex=audSignTexture();sTex.encoding=THREE.sRGBEncoding;
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(PW-1.2,(PW-1.2)*1.5),new THREE.MeshStandardMaterial({map:sTex,transparent:true,roughness:0.3,metalness:0.6,depthWrite:false,envMapIntensity:1.2}));
+ sign.position.set(W(13.5+PW/2+0.15),PH-2.4-(PW-1.2)*0.75,Z(A.glassY+0.6)+SD+0.03);sign.renderOrder=2;G.root.add(sign);
+ pbox(G.root,12,23,A.glassY+3.1,A.glassY+6,0,0.5,M.granite);pbox(G.root,12.3,22.7,A.glassY+3.4,A.glassY+5.7,0.5,0.56,M.grass);
+ const tp=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.42,0.9,14),M.pot);tp.position.set(W(14.6),1.0,Z(A.glassY+4.5));G.root.add(tp);
+ const ts=new THREE.Mesh(new THREE.SphereGeometry(1.05,18,14),M.plant);ts.position.set(W(14.6),2.4,Z(A.glassY+4.5));G.root.add(ts);
+ // thin white canopy over the entrance, lifting slightly to the front, with a downlit soffit and steel fascia
+ const can=new THREE.Group();can.position.set(W(47),11.6,Z(A.glassY+1));can.rotation.x=-0.035;G.roof.add(can);
+ const cbox=(w,h,d,x,y,z,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);can.add(b);};
+ cbox(80,0.5,16,0,0,0,M.white);cbox(80.2,0.6,0.2,0,0,8.05,M.steel);
+ const sd=[];for(let x=-38;x<=38;x+=4)for(let z=-6;z<=6;z+=4)sd.push({x,y:-0.27,z,sx:0.5,sy:0.04,sz:0.5});inst(can,unit,M.down,sd);
+ // a pair of trees framing the forecourt
+ [[93,106],[6,108]].forEach(([x,y])=>{const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.5,7,10),mat(0x4a3523,{roughness:0.9}));tr.position.set(W(x),3.5,Z(y));G.root.add(tr);
+  [[0,7.5,0,3],[1.8,6.6,1,2.2],[-1.6,6.9,-1.2,2.4],[0.4,8.8,-0.6,2]].forEach(([dx,h,dz,r])=>{const c=new THREE.Mesh(new THREE.DodecahedronGeometry(r,1),M.plant);c.position.set(W(x)+dx,h,Z(y)+dz);G.root.add(c);});});
+ // ── exits: lit door frames (red when blocked), labels, assembly areas
+ p.exits.forEach(e=>{const m=e.blocked?M.blocked:M.green;
+  if(e.wall==='s'){pbox(G.root,47,53,A.glassY+0.2,A.glassY+0.35,0.02,0.12,m);}
+  else{const x=e.wall==='w'?A.xl-0.25:A.xr+0.25;box(G.root,0.12,4.6,dB-dA,W(x),A.base+2.3,Z(A.doorY),m);}
+  if(!e.blocked){const as=p.assembly&&p.assembly[e.id],ext=as?Math.max(9,as.rows*as.sp+4):9,wid=as?Math.max(10,as.cols*as.sp+2):10,pm=new THREE.MeshStandardMaterial({color:0x166534,transparent:true,opacity:0.5});
+   if(e.wall==='s')pbox(G.root,e.x-wid/2,e.x+wid/2,e.y+3,e.y+3+ext,0,0.06,pm);
+   else{const xa=e.wall==='w'?e.x-3-ext:e.x+3,xb=xa+ext;pbox(G.root,xa,xb,e.y-wid/2,e.y+wid/2,0,0.06,pm);}}
+  const lab=evacLabel(e.blocked?'✕ BLOCKED':e===p.entrance&&EVAC.mode==='evac'?'EXIT · responder entrance':'EXIT',e.blocked?'#b91c1c':'#15803d',null,2.8);
+  lab.position.set(W(e.wall==='w'?8:e.wall==='e'?92:e.x),e.wall==='s'?13.4:3,Z(e.wall==='s'?A.glassY+4:A.doorY));G.root.add(lab);});
+ // ── lighting: warm wall washes, cool rear glow, stage spots, foyer and canopy light, plus a fill used in the cutaway
+ // ── lighting: hemisphere and two directional lights; warm wall washes, the cool rear glow, the stage wash and the foyer
+ // and canopy pools are additive light decals (a dozen real point/spot lights doubled the GPU cost of every frame)
+ const amb=new THREE.HemisphereLight(0xfff0dc,0x2a1a10,0.95);S.add(amb);
+ const dir=new THREE.DirectionalLight(0xfff3e2,0.6);dir.position.set(-20,80,60);S.add(dir);
+ const side=new THREE.DirectionalLight(0xffc98a,0.35);side.position.set(70,30,10);S.add(side);
+ const fill=new THREE.DirectionalLight(0xffffff,0.45);fill.position.set(30,90,-40);S.add(fill);EVAC.audCutLights=[fill];
+ const glowT=new THREE.CanvasTexture(cv(128,128,(g,w,h)=>{const r=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+  r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(0.45,'rgba(255,255,255,0.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h);}));
+ const decal=(g,w,h,x,y,z,c,op,rx,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:glowT,color:c,transparent:true,opacity:op,
+  blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);m.renderOrder=1;g.add(m);return m;};
+ [[20],[46]].forEach(([y])=>{const f=lv(17,y);decal(G.upper,18,11,W(A.xl+0.3),f+6.5,Z(y),0xffa250,0.55,0,Math.PI/2);decal(G.upper,18,11,W(A.xr-0.3),f+6.5,Z(y),0xffa250,0.55,0,-Math.PI/2);
+  decal(G.root,16,8,W(A.xl+0.3),f+2.5,Z(y),0xff9a40,0.35,0,Math.PI/2);decal(G.root,16,8,W(A.xr-0.3),f+2.5,Z(y),0xff9a40,0.35,0,-Math.PI/2);});
+ [[40],[60]].forEach(([x])=>decal(G.upper,16,9,W(x),6.5,Z(A.rearY-0.04),0x8fd8ff,0.35,0,Math.PI));
+ decal(G.root,46,14,W(50),A.stageTop+0.02,Z(6),0xfff0d8,0.5,-Math.PI/2);decal(G.upper,46,10,W(50),A.stageTop+5,Z(0.9),0xffe2c0,0.35);
+ [[40],[60]].forEach(([x])=>decal(G.root,16,16,W(x),0.03,Z(86),0xffdca8,0.45,-Math.PI/2));
+ decal(G.root,70,16,W(50),0.03,Z(A.glassY+5),0xfff1d6,0.3,-Math.PI/2);
+ // ── incident area and evacuation routes (route lines follow the steps)
+ EVAC.hazardFx=null;EVAC.routeLines=[];
+ if(p.hazard){
+  const hz=p.hazard,hg=new THREE.Group();hg.position.set(W(hz.x),lv(hz.x,hz.y),Z(hz.y));G.root.add(hg);
+  const core=new THREE.Mesh(new THREE.CylinderGeometry(hz.r*0.55,hz.r*0.55,EV_WALL*0.9,28,1,true),
+   new THREE.MeshBasicMaterial({color:0xf97316,transparent:true,opacity:0.28,side:THREE.DoubleSide,depthWrite:false}));
+  core.position.y=EV_WALL*0.45;hg.add(core);
+  const gl=new THREE.Mesh(new THREE.SphereGeometry(hz.r*0.28,20,14),new THREE.MeshBasicMaterial({color:0xef4444,transparent:true,opacity:0.55,depthWrite:false}));
+  gl.position.y=1.2;hg.add(gl);
+  const hl=evacLabel(`${(EVAC.inc&&EVAC.inc.type)||'Incident'} area · ${hz.label.toLowerCase()}`,'#c2410c',null,2.8);hl.position.y=EV_WALL+1.6;hg.add(hl);
+  const hlight=new THREE.PointLight(0xff6a1a,1.4,26,1.5);hg.add(hlight);
+  EVAC.hazardFx={core,glow:gl,hl,hg,light:hlight};
+  const seen=new Set(),rmat=new THREE.LineDashedMaterial({color:0x4ade80,dashSize:1.2,gapSize:0.8,transparent:true,opacity:0.95,depthTest:false});
+  const segs=[];
+  Object.values(p.routeCache).forEach(route=>{for(let i=1;i<route.length;i++){const A0=route[i-1],B0=route[i];
+   const k=`${A0.x.toFixed(1)},${A0.y.toFixed(1)}>${B0.x.toFixed(1)},${B0.y.toFixed(1)}`;if(seen.has(k))continue;seen.add(k);
+   const n=Math.max(1,Math.ceil(Math.hypot(B0.x-A0.x,B0.y-A0.y)/0.8)),pts=[];
+   for(let j=0;j<=n;j++){const x=A0.x+(B0.x-A0.x)*j/n,y=A0.y+(B0.y-A0.y)*j/n;pts.push(new THREE.Vector3(W(x),lv(x,y)+0.25,Z(y)));}
+   for(let j=1;j<pts.length;j++)segs.push(pts[j-1],pts[j]);}});
+  if(segs.length){const ln=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(segs),rmat);ln.computeLineDistances();ln.renderOrder=5;G.root.add(ln);EVAC.routeLines.push(ln);}   // one draw call for every route
+ }
+ Object.values(G).forEach(evacMergeStatic);
+ if(EVAC.mode==='evac')evacBuildCrowd();
+ evacPoseAvatars();
+}
+// Camera: a cutaway orbit (ceiling, roof and upper walls hidden) or first-person views inside and at the entrance.
+const AUD_VIEWS={cut:{label:'Cutaway'},
+ stage:{label:'From the stage',p:[50,-4.2,10],t:[50,3.2,62],fov:64},
+ rear:{label:'From the rear seats',p:[50,8.6,62.2],t:[50,-6.5,12],fov:60},
+ entrance:{label:'Entrance',p:[33,3.1,127],t:[40,6.2,96],fov:56}};
+function evacAudRenderViews(){
+ const box=EVAC.el.querySelector('#evacFloors'),v=EVAC.audView||'cut';box.setAttribute('aria-label','Camera view');
+ box.innerHTML=Object.entries(AUD_VIEWS).map(([k,o])=>`<button type="button" role="tab" aria-selected="${k===v}" class="${k===v?'on':''}" data-v="${k}">${o.label}</button>`).join('')
+  +'<span class="evac-muted" style="font-size:11px;align-self:center">· one raked hall · drag to look around</span>';
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>{EVAC.audView=b.dataset.v;evacAudRenderViews();evacAudApplyView();});
+}
+function evacAudApplyView(){
+ const v=EVAC.audView||'cut',G=EVAC.audGroups,c=EVAC.cam,cam=EVAC.camera,p=EVAC.plan,inside=v!=='cut';
+ if(!G)return;
+ G.upper.visible=G.ceil.visible=G.roof.visible=inside;(EVAC.audCutLights||[]).forEach(l=>l.visible=!inside);
+ if(!inside){c.mode='orbit';c.tfov=42;cam.fov=42;cam.updateProjectionMatrix();c.ty=-3;c.trad=125;c.tph=0.95;}
+ else{const V=AUD_VIEWS[v],P=[V.p[0]-p.L/2,V.p[1],V.p[2]-p.D/2],T=[V.t[0]-p.L/2,V.t[1],V.t[2]-p.D/2],dx=T[0]-P[0],dy=T[1]-P[1],dz=T[2]-P[2];
+  if(c.mode!=='fixed'){const d=new THREE.Vector3();cam.getWorldDirection(d);Object.assign(c,{px:cam.position.x,py:cam.position.y,pz:cam.position.z,yaw:Math.atan2(d.x,d.z),pitch:Math.asin(d.y),fov:cam.fov});}
+  let ty=Math.atan2(dx,dz);while(ty-c.yaw>Math.PI)ty-=2*Math.PI;while(ty-c.yaw<-Math.PI)ty+=2*Math.PI;
+  Object.assign(c,{mode:'fixed',tpx:P[0],tpy:P[1],tpz:P[2],tyaw:ty,tpitch:Math.atan2(dy,Math.hypot(dx,dz)),tfov:V.fov});}
+ evacPoseAvatars();evacKick();
+}
+function evacFixedCamera(){
+ const c=EVAC.cam,k=0.14,cam=EVAC.camera,keys=['px','py','pz','yaw','pitch','fov'];
+ let moving=0;keys.forEach(q=>{const d=c['t'+q]-c[q];c[q]+=d*k;moving+=Math.abs(d);});
+ cam.position.set(c.px,c.py,c.pz);
+ cam.lookAt(c.px+Math.sin(c.yaw)*Math.cos(c.pitch),c.py+Math.sin(c.pitch),c.pz+Math.cos(c.yaw)*Math.cos(c.pitch));
+ if(Math.abs(cam.fov-c.fov)>0.01){cam.fov=c.fov;cam.updateProjectionMatrix();}
+ return moving>0.002;
+}
+
+// ── UI and lifecycle ────────────────────────────────────────────────────────────────────────────────────────
+function evacEnsureDom(){
+ if(EVAC.el)return;
+ const el=document.createElement('div');el.id='evacView';el.className='evac-view';el.hidden=true;
+ el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','evacTitle');
+ el.innerHTML=`<div class="evac-head"><div><div class="evac-title" id="evacTitle">Building interior</div>
+  <div class="evac-sub" id="evacSub"></div></div><div class="evac-actions">
+  <span class="evac-speed" id="evacSpeed" role="group" aria-label="Simulation speed"><button type="button" data-s="1" class="on">1×</button><button type="button" data-s="2">2×</button><button type="button" data-s="4">4×</button></span>
+  <button type="button" class="alt" id="evacReplay">↻ Replay</button><button type="button" id="evacBack">← Return to campus</button></div></div>
+  <div class="evac-bar"><div class="evac-floors" id="evacFloors" role="tablist" aria-label="Floor selector"></div>
+  <div class="evac-state" id="evacState" aria-live="polite"></div></div>
+  <div class="evac-units" id="evacUnits"></div>
+  <div class="evac-body" id="evacBody"><canvas id="evacCanvas" aria-label="3D building interior: drag to rotate, scroll to zoom"></canvas>
+  <div class="evac-hint">Drag to rotate · scroll to zoom</div>
+  <div class="evac-done" id="evacDone" hidden><div class="evac-done-card"><div class="evac-done-title">✓ Evacuation complete</div>
+  <div class="evac-done-text" id="evacDoneText"></div><div class="evac-actions">
+  <button type="button" class="alt" id="evacReplay2">↻ Replay</button><button type="button" id="evacBack2">← Return to campus</button></div></div></div></div>
+  <div class="evac-foot"><span class="evac-legend" id="evacLegend"></span></div>
+  <div class="evac-note" id="evacNote"></div>`;
+ document.getElementById('stage').appendChild(el);
+ EVAC.el=el;EVAC.cv=el.querySelector('#evacCanvas');
+ EVAC.renderer=new THREE.WebGLRenderer({canvas:EVAC.cv,antialias:true});
+ EVAC.dprMax=Math.min(1.5,window.devicePixelRatio||1);EVAC.dpr=EVAC.dprMax;EVAC.renderer.setPixelRatio(EVAC.dpr);
+ EVAC.camera=new THREE.PerspectiveCamera(42,1,0.5,2000);
+ EVAC.cam={th:0.6,tth:0.6,ph:1,tph:1,rad:120,trad:120,y:0,ty:0};
+ el.querySelector('#evacReplay').onclick=el.querySelector('#evacReplay2').onclick=()=>evacStart();
+ el.querySelector('#evacBack').onclick=el.querySelector('#evacBack2').onclick=()=>closeEvacuation();
+ el.querySelectorAll('#evacSpeed button').forEach(b=>b.onclick=()=>{EVAC.speed=+b.dataset.s;
+  el.querySelectorAll('#evacSpeed button').forEach(x=>x.classList.toggle('on',x===b));});
+ let drag=null;
+ EVAC.cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};EVAC.cv.setPointerCapture(e.pointerId);});
+ EVAC.cv.addEventListener('pointermove',e=>{if(!drag)return;const c=EVAC.cam;
+  if(c.mode==='fixed'){c.tyaw+=(e.clientX-drag.x)*0.004;c.tpitch=Math.max(-1.1,Math.min(1.1,c.tpitch+(e.clientY-drag.y)*0.003));drag={x:e.clientX,y:e.clientY};evacKick();return;}
+  c.tth-=(e.clientX-drag.x)*0.008;c.tph=Math.max(0.2,Math.min(1.45,c.tph-(e.clientY-drag.y)*0.006));drag={x:e.clientX,y:e.clientY};evacKick();});
+ const end=e=>{drag=null;try{EVAC.cv.releasePointerCapture(e.pointerId);}catch(_){}};
+ EVAC.cv.addEventListener('pointerup',end);EVAC.cv.addEventListener('pointercancel',end);
+ EVAC.cv.addEventListener('wheel',e=>{e.preventDefault();const c=EVAC.cam;if(c.mode==='fixed'){c.tfov=Math.max(30,Math.min(80,c.tfov*Math.exp(Math.sign(e.deltaY)*0.08)));evacKick();return;}c.trad=Math.max(25,Math.min(380,c.trad*Math.exp(Math.sign(e.deltaY)*0.12)));evacKick();},{passive:false});
+ ['pointerdown','pointermove','pointerup','wheel','contextmenu','dblclick'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation()));
+ window.addEventListener('resize',()=>{if(EVAC.open){evacResize();evacKick();if(EVAC.raf)evacRender();}});
+ window.addEventListener('keydown',e=>{if(EVAC.open&&e.key==='Escape')closeEvacuation();});
+}
+function evacResize(){
+ if(EVAC.renderer.getPixelRatio()!==EVAC.dpr)EVAC.renderer.setPixelRatio(EVAC.dpr);
+ const r=EVAC.el.querySelector('#evacBody').getBoundingClientRect(),w=Math.max(10,r.width),h=Math.max(10,r.height);
+ EVAC.renderer.setSize(w,h,false);EVAC.camera.aspect=w/h;EVAC.camera.updateProjectionMatrix();
+}
+function evacRenderFloors(){
+ if(EVAC.plan.aud)return evacAudRenderViews();
+ const p=EVAC.plan,box=EVAC.el.querySelector('#evacFloors');
+ const opts=[['all','All floors'],...[...Array(p.floors).keys()].reverse().map(f=>[f,evacFloorName(f)])];
+ box.innerHTML=opts.map(([v,l])=>`<button type="button" role="tab" aria-selected="${EVAC.floorView===v}" class="${EVAC.floorView===v?'on':''}" data-f="${v}">${l}${p.hazard&&v===p.hazard.floor?' <span class="evac-fire" title="Incident floor">●</span>':''}${EVAC.mode==='evac'&&v!=='all'?'<b data-c="'+v+'" title="Evacuees still on this floor"></b>':''}</button>`).join('');
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>{EVAC.floorView=b.dataset.f==='all'?'all':+b.dataset.f;evacRenderFloors();evacApplyFloorView();evacSetState();});
+}
+function evacSetState(){
+ const s=EVAC.el.querySelector('#evacState'),U=EVAC.el.querySelector('#evacUnits');
+ if(EVAC.mode==='explore'){s.className='evac-state explore';s.innerHTML='<b>Exploring interior</b><span class="evac-muted">· no active incident</span>';U.hidden=true;return;}
+ const N=EVAC.avatars.length,safe=EVAC.avatars.filter(a=>a.safe).length,pct=N?safe/N:1;
+ s.className='evac-state'+(EVAC.done?' done':'');
+ const sh=(EVAC.done?'<b>✓ Evacuation complete</b>':'<span class="evac-dot"></span><b>Evacuation in progress</b>')
+  +`<span class="evac-prog"><i style="width:${Math.round(pct*100)}%"></i></span><span class="evac-count">${safe.toLocaleString()} / ${N.toLocaleString()} evacuated${EVAC.escorted?` · ${EVAC.escorted.toLocaleString()} escorted by responders`:''}</span>`;
+ if(s.__h!==sh){s.__h=sh;s.innerHTML=sh;}
+ const per={};EVAC.avatars.forEach(a=>{if(a.safe)return;const f=a.onStair?a.onStair.from:a.f;per[f]=(per[f]||0)+1;});
+ EVAC.el.querySelectorAll('#evacFloors b[data-c]').forEach(b=>{b.textContent=per[b.dataset.c]?per[b.dataset.c]:'';});
+ U.hidden=false;if(EVAC.done)evacDoneText();
+ const html='<span class="evac-muted">Responders (not counted as evacuees):</span> '+(EVAC.units.length?EVAC.units.map(u=>{const c=EV_CREW[u.type]||EV_CREW.Security;
+  return `<span class="evac-unit ${u.on?'on':''}">${c.icon} ${u.type}${u.on?` · ${c.n} ${c.label.toLowerCase()}`:''} <i>${evacUnitState(u)}</i></span>`;}).join(''):'<span class="evac-unit">No unit dispatched to this incident yet</span>');
+ if(U.__h!==html){U.__h=html;U.innerHTML=html;}
+}
+function evacPending(){return EVAC.units.some(u=>!u.on&&u.status!=='recalled')||EVAC.resp.some(a=>a.task!=='out');}
+function evacLoop(now){
+ if(!EVAC.open||EVAC.mode!=='evac')return;
+ let dt=Math.min(1,(now-(EVAC.last||now))/1000)*EVAC.speed,fin=EVAC.done;EVAC.last=now;EVAC.tick+=dt;evacPerf(now);
+ while(dt>0){const h=Math.min(0.05,dt);dt-=h;EVAC.t+=h;const all=evacStep(h);if(!EVAC.done&&all){fin=true;break;}}
+ if(now-(EVAC.sync||0)>250){EVAC.sync=now;evacSyncUnits();}
+ const pl=0.85+0.15*Math.sin(EVAC.tick*5);
+ const H=EVAC.hazardFx,lvl=EVAC.hzLevel==null?1:EVAC.hzLevel;
+ if(H){H.glow.scale.setScalar(pl*(0.35+0.65*lvl));const s=0.45+0.55*lvl;H.core.scale.set(s,0.4+0.6*lvl,s);H.core.material.opacity=(0.22+0.1*pl)*(0.3+0.7*lvl);
+  if(H.light)H.light.intensity=1.4*lvl;
+  if(lvl<0.35&&!EVAC.hzCalm){EVAC.hzCalm=true;const fire=EVAC.inc&&EVAC.inc.type==='Fire';
+   const nl=evacLabel(fire?'Fire under control':'Incident area secured','#15803d',null,2.8);nl.position.copy(H.hl.position);H.hg.remove(H.hl);H.hl.material.map.dispose();H.hl.material.dispose();H.hg.add(nl);H.hl=nl;
+   if(typeof feed==='function')feed(`<span style="color:#facc15">🚒 Fire crew</span> ${fire?'has the fire under control':'secured the incident area'} in ${EVAC.building} (interior simulation)`);}}
+ evacPoseAvatars();evacUpdateCamera();
+ if(now-(EVAC.ui||0)>300){EVAC.ui=now;evacSetState();}
+ if(fin&&!EVAC.done)evacFinish();
+ evacRender();
+ // after the last evacuee is out, keep animating only while dispatched crews are still arriving or walking in
+ if(EVAC.done&&(!evacPending()||EVAC.t-EVAC.doneAt>240)){EVAC.raf=0;evacSetState();evacKick();return;}
+ EVAC.raf=requestAnimationFrame(evacLoop);
+}
+function evacFinish(){
+ EVAC.done=true;EVAC.doneAt=EVAC.t;
+ EVAC.avatars.forEach(a=>{a.moving=false;});
+ EVAC.resp.forEach(a=>{if(a.posted&&a.task!=='out')evacRespNext(a,a.route[a.route.length-1],a.node);});   // crews now leave
+ (EVAC.routeLines||[]).forEach(l=>l.visible=false);
+ evacSetState();evacDoneText();
+ EVAC.el.querySelector('#evacDone').hidden=false;
+ if(typeof feed==='function')feed(`<span style="color:#34d399">🚪 Evacuation complete:</span> ${EVAC.building} · ${EVAC.avatars.length} evacuees (simulation)`);
+}
+function evacDoneText(){            // refreshed while crews that were still on the way arrive
+ const p=EVAC.plan,used=[...new Set(EVAC.avatars.map(a=>a.exit))],blocked=p.exits.filter(e=>e.blocked).map(e=>e.id);
+ const names=used.map(u=>u.replace(' exit',''));
+ const list=names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]+' exits':names[0]+' exit';
+ const N=EVAC.avatars.length,on=EVAC.units.filter(u=>u.on).length,away=EVAC.units.filter(u=>!u.on&&u.status!=='recalled').length;
+ EVAC.el.querySelector('#evacDoneText').textContent=`All ${N.toLocaleString()} evacuee${N===1?'':'s'} reached safety through the ${list}.`
+  +(blocked.length?` The ${blocked.join(', ')} was blocked and avoided.`:'')
+  +(EVAC.escorted?` Responders escorted ${EVAC.escorted.toLocaleString()} ${EVAC.escorted===1?'person':'people'} out.`:'')
+  +(EVAC.units.some(u=>u.type==='Fire truck'&&u.on)&&EVAC.hzLevel<0.5?(EVAC.inc&&EVAC.inc.type==='Fire'?' The fire crew knocked the fire down.':' The fire crew secured the incident area.'):'')
+  +(EVAC.units.length?` Responder units on scene: ${on}${away?`, still en route: ${away}`:''}`+(EVAC.resp.length&&EVAC.resp.every(a=>a.task==='out')?'; all crews are back outside.':'.'):'');
+}
+function evacStart(){
+ cancelAnimationFrame(EVAC.raf);cancelAnimationFrame(EVAC.kickRaf);EVAC.raf=EVAC.kickRaf=0;
+ EVAC.plan.routeCache={};EVAC.gates={};EVAC.resp=[];EVAC.escorted=0;EVAC.hzLevel=1;EVAC.hosing=0;EVAC.rtick=0;EVAC.hzCalm=false;
+ EVAC.units.forEach(u=>{u.on=false;u.escorted=0;if(u.seen)u.status='on scene';});
+ EVAC.avatars=EVAC.mode==='evac'?evacSpawn(EVAC.plan,EVAC.inc):[];
+ EVAC.t=0;EVAC.last=0;EVAC.tick=0;EVAC.done=false;EVAC.sync=0;EVAC.ui=0;
+ EVAC.el.querySelector('#evacDone').hidden=true;
+ evacBuildScene();evacRenderFloors();evacApplyFloorView();
+ if(EVAC.mode==='evac'){evacSyncUnits();evacSetState();EVAC.raf=requestAnimationFrame(evacLoop);}
+ else{EVAC.done=true;evacSetState();evacUpdateCamera();evacRender();evacKick();}
+}
+// Opens the interior of any modelled building; with an active incident it runs that incident's evacuation.
+function openInterior(name){
+ if(!B.some(b=>b[0]===name))return false;
+ evacEnsureDom();
+ const inc=evacActiveIncident(name);
+ EVAC.mode=inc?'evac':'explore';EVAC.building=name;EVAC.incRef=inc;EVAC.units=[];
+ EVAC.inc=inc?{id:inc.id,type:inc.type,sev:inc.sev,ppl:inc.ppl}:null;
+ EVAC.plan=evacBuildPlan(name,EVAC.inc);const p=EVAC.plan;
+ EVAC.floorView='all';EVAC.open=true;window.__interiorOpen=true;
+ document.body.classList.add('interior-open');               // hides the whole Operations sidebar
+ EVAC.el.hidden=false;
+ EVAC.audView='cut';
+ EVAC.el.querySelector('#evacTitle').textContent=`${inc?'Indoor evacuation':'Inside'} · ${p.aud?'PC Sagar Auditorium':name}`;
+ EVAC.el.querySelector('#evacSub').textContent=`${p.T.label} · ${p.floors} floor${p.floors>1?'s':''} (estimated)`+
+  (inc?` · ${inc.type}, severity ${inc.sev}/5, on ${evacFloorName(p.hazard.floor)} · ${(+inc.ppl).toLocaleString()} people to evacuate`:'');
+ EVAC.el.querySelector('#evacReplay').hidden=!inc;EVAC.el.querySelector('#evacSpeed').hidden=!inc;
+ EVAC.el.querySelector('#evacLegend').innerHTML=inc?'<i style="background:#22c55e"></i>Exit <i style="background:#ef4444"></i>Blocked exit <i style="background:#f97316"></i>Incident area <i class="dash"></i>Evacuation route <i style="background:#facc15"></i>Fire crew <i style="background:#dc2626"></i>Paramedics <i style="background:#1e3a8a"></i>Security'
+  :'<i style="background:#22c55e"></i>Exit <i style="background:#1d4d3a"></i>Lobby <i style="background:#56657d"></i>Corridor';
+ EVAC.el.querySelector('#evacNote').textContent='Approximate interior: no floor plans or interior photos are available, so rooms, stairs and furnishings are a plausible layout fitted to the building footprint, type and the floor count of the campus model.'
+  +(inc?` Evacuees: exactly this incident's People value (${(+inc.ppl).toLocaleString()}). Responder figures are illustrative crews of the units already dispatched (2 per ambulance, 3 per fire truck, 2 per security unit) and are not counted as evacuees.`:'');
+ if(p.aud){
+  EVAC.el.querySelector('#evacSub').textContent=`Dr. D. Premachandra Sagar Auditorium · Centre for Performing Arts · one raked hall, ${p.seats.length.toLocaleString()} seats`+
+   (inc?` · ${inc.type}, severity ${inc.sev}/5, at the ${p.hazard.label.toLowerCase()} · ${(+inc.ppl).toLocaleString()} people to evacuate`:'');
+  EVAC.el.querySelector('#evacLegend').innerHTML=(inc?'<i style="background:#22c55e"></i>Exit <i style="background:#ef4444"></i>Blocked exit <i style="background:#f97316"></i>Incident area <i class="dash"></i>Evacuation route <i style="background:#facc15"></i>Fire crew <i style="background:#dc2626"></i>Paramedics <i style="background:#1e3a8a"></i>Security'
+   :'<i style="background:#22c55e"></i>Exit <i style="background:#d4451a"></i>Seating <i style="background:#ff2414"></i>Aisle step lights');
+  EVAC.el.querySelector('#evacNote').textContent='Modelled from photos of the entrance and of the hall seen from the stage: curved raked rows, three aisles with step lights, wall walkways, side exits by the stage, rear doors either side of the control booth and the glass foyer. The stage is not in the photos and is kept simple; dimensions and seat count are approximate.'
+   +(inc?` Evacuees: exactly this incident's People value (${(+inc.ppl).toLocaleString()}), seated at random${+inc.ppl>p.seats.length?'; those beyond the seat count start in the foyer':''}. Responder figures are illustrative crews of the units already dispatched and are not counted as evacuees.`:'');
+ }
+ Object.assign(EVAC.cam,{mode:'orbit',th:0.6,tth:0.6,ph:1.1,y:0,rad:170});EVAC.speed=1;EVAC.perf=null;EVAC.dpr=EVAC.dprMax;
+ if(inc)EVAC.el.querySelector('#evacNote').textContent+=' People react to the alarm after varying delays (those in the incident area at once, others up to about a minute); responders who reach them start them moving and escort them out, paramedics assist people from the incident area, and the fire crew tackles the incident.';
+ EVAC.camera.fov=42;EVAC.camera.updateProjectionMatrix();
+ EVAC.el.querySelectorAll('#evacSpeed button').forEach(x=>x.classList.toggle('on',x.dataset.s==='1'));
+ setTimeout(()=>{try{resize();}catch(e){}},0);              // campus canvas follows the wider stage
+ evacResize();evacStart();
+ setTimeout(()=>{if(EVAC.open){evacResize();evacKick();if(EVAC.raf)evacRender();}},60);
+ EVAC.el.querySelector('#evacBack').focus({preventScroll:true});
+ return true;
+}
+function openEvacuation(name){return openInterior(name);}
+function closeEvacuation(){
+ if(!EVAC.el||!EVAC.open)return;
+ EVAC.open=false;window.__interiorOpen=false;cancelAnimationFrame(EVAC.raf);cancelAnimationFrame(EVAC.kickRaf);EVAC.raf=EVAC.kickRaf=0;
+ EVAC.el.hidden=true;evacDisposeScene();EVAC.avatars=[];EVAC.resp=[];EVAC.units=[];EVAC.incRef=null;
+ document.body.classList.remove('interior-open');
+ setTimeout(()=>{try{resize();}catch(e){}},30);
+}
 </script></body></html>

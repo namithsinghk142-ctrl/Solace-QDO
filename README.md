@@ -32,6 +32,42 @@ Vehicle speed: **20 km/h** on campus roads.
 
 ---
 
+## Indoor Evacuation Simulation (dashboard)
+
+Double-click a campus building in the 3D dashboard (`index.html`) to open its interior. If the building has an active incident, an evacuation runs inside it.
+
+- **Evacuees:** exactly the incident's *People* value. Each person starts at their own seat or room, reacts after a varied delay (people in the incident area react at once, others take up to about a minute), walks a walkable route through stairs and a valid exit, and is counted safe only on reaching the assembly area. Blocked exits are avoided.
+- **Responders:** crews of the units already dispatched to the incident (2 per ambulance, 3 per fire truck, 2 per security unit). They are not counted as evacuees. After their vehicle arrives they walk in and work through visible states: *en route → entering → assisting → escorting → fighting the fire / guiding → leaving → safe · outside*.
+  - Paramedics go first to people in the incident area (or marked injured).
+  - The fire crew sprays the hazard until it is under control.
+  - Security guide people from their posts.
+  - An "escorted" count goes up only when a responder reaches a person and walks out right behind them.
+- **PC Sagar Auditorium:** has its own interior: a raked hall with curved seat rows, aisles, side and rear exits, the control booth, and the glass foyer. It offers a cutaway view and first-person views from the stage, the rear seats and the entrance.
+- **Ending:** the run ends when every evacuee is safe and every crew is back outside. A summary then reports the exits used, blocked exits, the number escorted and the fire result. **Replay** restarts it.
+
+**Verified (Chrome, scripted full runs, positions read back from the drawn figures every frame).** Scenarios: Auditorium fire with 10 and with 40 people, NRI Hostel fire with 30, Block 13 accident with 25, each with the Main exit blocked.
+- Every evacuee reached safety and every run ended.
+- Every drawn figure matched its simulated position and left its starting spot. None stayed stuck, and none was counted safe before reaching the assembly area.
+- Escorting responders stayed within about 2.4 plan units (about 1.2 m) of the person they escorted.
+- The largest single-frame step at 60 fps was 0.33 units.
+
+**Rendering performance.** Measured in Chrome on an RTX 4060 laptop GPU at 1.25× display scaling, while people walked and the camera orbited. Static walls, slabs, stairs and furniture are merged per floor and material, and route lines are merged per floor. Triangle counts are unchanged, so no detail was removed. The Auditorium uses ambient and directional light plus painted-on glow instead of 12 per-pixel point/spot lights. Resolution is capped at 1.5× and lowered automatically if frames slow down.
+
+| Scene | Draw calls (before → after) | Render CPU per frame, average / slowest 5% | GPU per frame, average |
+|---|---|---|---|
+| NRI Hostel, 30 people | 648 → 66 | 1.82 / 4.5 ms → 0.54 / 1.2 ms | 2.64 → 1.23 ms |
+| Auditorium, 40 people | 265 → 80 | 1.0 / 2.4 ms → 0.63 / 1.5 ms | about 1.6 ms (unchanged) |
+
+Both scenes ran at the display's refresh rate (about 142 FPS on a 144 Hz screen) before and after these changes. The gain is headroom for slower machines or extra load, not a higher frame rate on this machine.
+
+**Limitations.**
+- Interiors are approximate: no floor plans were available, so rooms, stairs and furniture are a plausible layout fitted to each building's footprint and floor count.
+- Responders are illustrative crews and do not change the evacuation count.
+- At stairwells, figures can still move up to about 0.6 units in one frame at 30 fps when stepping onto a flight.
+- Measurements come from one machine and are not a guarantee for other hardware.
+
+---
+
 ## Resources
 
 | Resource | Total |

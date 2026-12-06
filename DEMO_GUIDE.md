@@ -94,3 +94,16 @@ This guide provides an exact walkthrough to demonstrate that the **Quantum Disas
 - **What to observe:**
   - Live incident instantly appears in the 3D scene.
   - Solver re-evaluates the fleet allocation in real time and re-routes idle vehicles.
+
+---
+
+### Step 7: Indoor Evacuation with Responders
+- **Action:**
+  - With an incident active (e.g., a Fire at the **Auditorium**), double-click that building on the 3D campus.
+  - Use **Cutaway**, **From the stage**, **From the rear seats** or **Entrance** in the Auditorium (or the floor buttons in other buildings). Use **1× / 2× / 4×** to change speed.
+- **What to observe:**
+  - Evacuees leave their seats or rooms at different times, walk the aisles and stairs, avoid any **BLOCKED** exit, and gather at the green assembly areas. The counter goes up only as each person arrives there.
+  - Responder chips show each unit's state (en route, entering, assisting, escorting, fighting the fire, safe · outside).
+  - Paramedics walk in and escort people out right behind them; the "escorted" count rises as each escort starts.
+  - The fire crew sprays the hazard until its label changes to **Fire under control**.
+  - The run ends with **Evacuation complete** once everyone is out and every crew is back outside. **Replay** restarts it.
