@@ -9,7 +9,7 @@ This guide provides an exact walkthrough to demonstrate that the **Quantum Disas
    ```bash
    python -m uvicorn server:app --reload --port 8000
    ```
-2. **Web Frontend**: Running on port 3000 (or open `QDO - Campus Emergency Dispatch.html` / `index.html` in browser).
+2. **Web Frontend**: Running on port 3000 (or open `index.html` in browser).
 
 ---
 
