@@ -6,7 +6,7 @@ One-command launcher for the QDO dashboard.
   1. Installs the backend's Python packages.
   2. Starts the FastAPI backend (server:app) on 127.0.0.1:8000 and waits
      until /api/health responds.
-  3. Serves only index.html on 127.0.0.1:3000.
+  3. Serves only index.html and its script and stylesheet on 127.0.0.1:3000.
   4. Listens on the Wi-Fi/LAN at port 8001 for two things only, relayed to the backend:
        - /a/<token>: the one-time Approve/Reject page linked from the approver's SMS
        - POST /api/sms/inbound: SMS-forwarder webhook (X-QDO-Webhook-Secret) for YES/NO replies
@@ -32,7 +32,14 @@ import urllib.request
 import webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-INDEX_PATH = os.path.join(HERE, "index.html")
+# The only files the dashboard server exposes: URL path -> (file, content type).
+_INDEX = (os.path.join(HERE, "index.html"), "text/html; charset=utf-8")
+FRONTEND_FILES = {
+    "/": _INDEX,
+    "/index.html": _INDEX,
+    "/assets/dashboard.css": (os.path.join(HERE, "assets", "dashboard.css"), "text/css; charset=utf-8"),
+    "/assets/dashboard.js": (os.path.join(HERE, "assets", "dashboard.js"), "text/javascript; charset=utf-8"),
+}
 
 BACKEND_HOST, BACKEND_PORT = "127.0.0.1", 8000
 FRONTEND_HOST, FRONTEND_PORT = "127.0.0.1", 3000
@@ -81,17 +88,19 @@ def wait_for_health(proc: subprocess.Popen) -> None:
 
 
 class IndexOnlyHandler(http.server.BaseHTTPRequestHandler):
-    """Serves index.html at / and /index.html; everything else is 404."""
+    """Serves only the paths in FRONTEND_FILES; everything else is 404."""
 
-    def _send_index(self, include_body: bool) -> None:
+    def _send_file(self, include_body: bool) -> None:
         path = self.path.split("?", 1)[0].split("#", 1)[0]
-        if path not in ("/", "/index.html"):
+        entry = FRONTEND_FILES.get(path)
+        if entry is None:
             self.send_error(404, "Not Found")
             return
-        with open(INDEX_PATH, "rb") as f:
+        file_path, content_type = entry
+        with open(file_path, "rb") as f:
             body = f.read()
         self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -99,10 +108,10 @@ class IndexOnlyHandler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def do_GET(self) -> None:  # noqa: N802
-        self._send_index(include_body=True)
+        self._send_file(include_body=True)
 
     def do_HEAD(self) -> None:  # noqa: N802
-        self._send_index(include_body=False)
+        self._send_file(include_body=False)
 
     def log_message(self, fmt: str, *args) -> None:
         sys.stderr.write(f"[frontend] {self.address_string()} - {fmt % args}\n")
@@ -111,7 +120,7 @@ class IndexOnlyHandler(http.server.BaseHTTPRequestHandler):
 def start_frontend() -> http.server.ThreadingHTTPServer:
     server = http.server.ThreadingHTTPServer((FRONTEND_HOST, FRONTEND_PORT), IndexOnlyHandler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    print(f"[run] Serving index.html on http://{FRONTEND_HOST}:{FRONTEND_PORT}")
+    print(f"[run] Serving the dashboard on http://{FRONTEND_HOST}:{FRONTEND_PORT}")
     return server
 
 
